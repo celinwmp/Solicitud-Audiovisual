@@ -1,0 +1,28 @@
+{
+  "entities": {
+    "projects": {
+      "title": "Projects",
+      "description": "Video production briefs and active projects for Thomas Wagner .Mx",
+      "properties": {
+        "id": { "type": "string" },
+        "folio": { "type": "string" },
+        "nombreProyecto": { "type": "string" },
+        "fechaSolicitud": { "type": "string" },
+        "solicitante": { "type": "string" },
+        "unidadNegocio": { "type": "string" },
+        "responsableAV": { "type": "string" },
+        "estado": { "type": "string" },
+        "notasReunion": { "type": "string" },
+        "entregables": { "type": "array" },
+        "requerimientos": { "type": "object" },
+        "guionEscaletaInfo": { "type": "object" },
+        "pendientes": { "type": "array" },
+        "preguntasFaltantes": { "type": "array" },
+        "planeacionFechas": { "type": "object" },
+        "semaforo": { "type": "object" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      }
+    }
+  }
+}

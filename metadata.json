@@ -1,0 +1,6 @@
+{
+  "name": "Productora AV - Briefs & Solicitudes",
+  "description": "Aplicación interna para gestionar solicitudes de producción audiovisual, tomar notas de reuniones, analizar información con IA y generar briefs estructurados para aprobación.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
