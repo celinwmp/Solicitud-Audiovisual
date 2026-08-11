@@ -1,6 +1,8 @@
-import React, { useRef } from 'react';
-import { X, Printer, CheckCircle, Clock, AlertTriangle, FileCheck, Send, ShieldAlert, Download, FileText } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { X, Printer, Download, FileText, Check, Loader2 } from 'lucide-react';
 import { Project } from '../types';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface BriefDocumentModalProps {
   project: Project;
@@ -16,6 +18,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
   onUpdateApprovalStatus,
 }) => {
   const documentRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   if (!isOpen) return null;
 
@@ -23,28 +26,78 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
     window.print();
   };
 
+  const handleDownloadPDF = async () => {
+    if (!documentRef.current) return;
+    setIsGeneratingPdf(true);
+    try {
+      const element = documentRef.current;
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+      });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+
+      // Exactly 1 page
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`Brief_${project.folio || 'Proyecto'}_ThomasWagnerMx.pdf`);
+    } catch (err) {
+      console.error('Error generando PDF:', err);
+      alert('Ocurrió un error al generar el PDF. Puedes utilizar el botón de Imprimir/Guardar PDF alternativo.');
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
+  // Helper recording dates
+  const fechasRodaje = project.planeacionFechas?.fechasGrabacion && project.planeacionFechas.fechasGrabacion.length > 0
+    ? project.planeacionFechas.fechasGrabacion
+    : [project.planeacionFechas?.fechaTentativaGrabacion || 'Por definir'];
+
+  const ultimoDiaRodaje = fechasRodaje[fechasRodaje.length - 1] || 'Por definir';
+
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="bg-[#0f172a] rounded-3xl max-w-4xl w-full my-6 shadow-2xl border border-slate-800 overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Modal Header Controls (Dark Navy + Orange CTA) */}
-        <div className="bg-[#0a1128] text-white p-4 px-6 flex items-center justify-between border-b border-slate-800/80 shrink-0 no-print">
+      <div className="bg-[#0f172a] rounded-3xl max-w-4xl w-full my-4 shadow-2xl border border-slate-800 overflow-hidden flex flex-col max-h-[96vh]">
+        {/* Modal Header Controls */}
+        <div className="bg-[#0a1128] text-white p-4 px-6 flex items-center justify-between border-b border-slate-800 shrink-0 no-print">
           <div className="flex items-center space-x-3">
-            <span className="font-mono bg-orange-500 text-slate-950 px-2.5 py-0.5 rounded-lg text-xs font-black">
+            <span className="font-mono bg-[#d91424] text-white px-2.5 py-0.5 rounded-lg text-xs font-black">
               {project.folio}
             </span>
             <div className="flex items-center space-x-2">
-              <FileText className="w-4 h-4 text-orange-400" />
-              <h2 className="text-sm font-bold text-white tracking-wide">Documento PDF para Verificación del Cliente</h2>
+              <FileText className="w-4 h-4 text-[#0052cc]" />
+              <h2 className="text-sm font-bold text-white tracking-wide">
+                Documento Oficial PDF (Página Única) - Thomas Wagner .Mx
+              </h2>
             </div>
           </div>
 
           <div className="flex items-center space-x-3">
             <button
-              onClick={handlePrint}
-              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-slate-950 font-black rounded-xl text-xs shadow-lg shadow-orange-500/20 transition-all active:scale-95"
+              onClick={handleDownloadPDF}
+              disabled={isGeneratingPdf}
+              className="flex items-center space-x-2 px-4 py-2 bg-[#0052cc] hover:bg-blue-600 text-white font-bold rounded-xl text-xs shadow-lg transition-all active:scale-95 disabled:opacity-50"
             >
-              <Download className="w-4 h-4 stroke-[2.5]" />
-              <span>Imprimir / Descargar PDF</span>
+              {isGeneratingPdf ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Generando PDF...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-4 h-4" />
+                  <span>Descargar PDF (1 Página)</span>
+                </>
+              )}
             </button>
             <button
               onClick={onClose}
@@ -55,233 +108,212 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Printable Document Sheet (High-Contrast White Paper for Print/PDF Export) */}
-        <div className="p-4 sm:p-8 overflow-y-auto bg-slate-900/50">
+        {/* Scrollable Container with standard 1-page A4 canvas for exact rendering */}
+        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex justify-center">
           <div
             ref={documentRef}
-            className="print-area bg-white text-slate-900 p-8 sm:p-10 rounded-2xl shadow-xl space-y-6 font-sans border border-slate-200 text-xs sm:text-sm leading-relaxed max-w-3xl mx-auto"
+            className="print-area bg-white text-slate-900 p-6 w-[794px] min-h-[1123px] h-[1123px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-tight flex flex-col justify-between shrink-0"
+            style={{ boxSizing: 'border-box' }}
           >
-            {/* Document Header */}
-            <div className="border-b-2 border-slate-900 pb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <span className="text-xs font-black uppercase tracking-widest text-orange-600 block">
-                  Productora Audiovisual Corporativa
+            {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}
+            <div className="border-b-2 border-[#d91424] pb-3 flex items-center justify-between">
+              {/* Logo Side */}
+              <div className="flex flex-col">
+                <div className="text-3xl font-black tracking-tight leading-none font-sans">
+                  <span className="text-[#0052cc]">Thomas</span>
+                  <span className="text-[#0052cc] ml-1.5">Wagner</span>
+                  <span className="text-[#d91424]">.Mx</span>
+                </div>
+                <span className="text-[11px] font-bold text-[#0052cc] tracking-wide mt-0.5">
+                  Business Development Agency
                 </span>
-                <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
-                  SOLICITUD DE PRODUCCIÓN AUDIOVISUAL
+                <span className="mt-1 px-2.5 py-0.5 bg-[#d91424] text-white text-[9px] font-bold rounded-full w-fit">
+                  www.thomaswagner.mx
+                </span>
+              </div>
+
+              {/* Red Divider Line */}
+              <div className="w-[2px] h-16 bg-[#d91424] mx-4" />
+
+              {/* Producer Info Side */}
+              <div className="text-right text-[11px] leading-snug text-slate-800 font-sans space-y-0.5">
+                <div className="text-base font-black text-[#0052cc]">Celina Ibarra</div>
+                <div className="text-xs font-bold text-[#0052cc]">Audiovisual Creative Producer</div>
+                <div className="text-slate-700 font-medium">✉ ibarra@thomaswagner.mx</div>
+                <div className="text-slate-600 font-medium text-[10px]">
+                  📍 Level Tower B - 2. Floor, Av. Antea 1130, Querétaro, Mx
+                </div>
+                <div className="text-slate-800 font-bold">📞 +52 442 383 8408</div>
+              </div>
+            </div>
+
+            {/* 2. TITLE & PROJECT META BANNER */}
+            <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-3 flex items-center justify-between text-xs">
+              <div>
+                <span className="text-[10px] font-black uppercase text-[#d91424] tracking-widest block">
+                  PRODUCCIÓN AUDIOVISUAL CORPORATIVA
+                </span>
+                <h1 className="text-base font-black text-slate-900 tracking-tight">
+                  BRIEF DE PROYECTO: {project.nombreProyecto || 'Sin título'}
                 </h1>
-                <p className="text-xs text-slate-600 font-medium mt-1">
-                  Documento Oficial de Alcance, Brief Técnico y Confirmación de Entregables
-                </p>
               </div>
 
-              <div className="text-right text-xs space-y-1 bg-slate-50 p-3.5 rounded-xl border border-slate-200 shrink-0">
+              <div className="text-right space-y-0.5 text-[11px]">
                 <div>
-                  <span className="text-slate-500">Folio: </span>
-                  <span className="font-mono font-bold text-slate-900">{project.folio}</span>
+                  <span className="text-slate-500 font-semibold">Folio:</span>{' '}
+                  <span className="font-mono font-black text-[#0052cc]">{project.folio}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Fecha Solicitud: </span>
-                  <span className="font-semibold text-slate-800">{project.fechaSolicitud || 'N/A'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500">Estado Aprobación: </span>
-                  <span className="font-bold text-purple-700">
-                    {project.aprobacion?.estadoAprobacion || 'Pendiente'}
-                  </span>
+                  <span className="text-slate-500 font-semibold">Fecha:</span>{' '}
+                  <span className="font-semibold text-slate-800">{project.fechaSolicitud || 'Hoy'}</span>
                 </div>
               </div>
             </div>
 
-            {/* Project Overview Block */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+            {/* 3. GENERAL PROJECT INFO */}
+            <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px]">
               <div>
-                <span className="font-bold text-slate-500 uppercase block text-[10px]">Nombre del Proyecto:</span>
-                <span className="text-sm font-bold text-slate-900">{project.nombreProyecto}</span>
+                <span className="font-bold text-[#0052cc] block">Solicitante:</span>
+                <span className="font-semibold text-slate-800">{project.solicitante || 'Por definir'}</span>
               </div>
               <div>
-                <span className="font-bold text-slate-500 uppercase block text-[10px]">Solicitante / Área:</span>
-                <span className="text-sm font-semibold text-slate-800">
-                  {project.solicitante || 'Por definir'} ({project.unidadNegocio || 'General'})
-                </span>
+                <span className="font-bold text-[#0052cc] block">Área / Unidad:</span>
+                <span className="font-semibold text-slate-800">{project.unidadNegocio || 'General'}</span>
               </div>
               <div>
-                <span className="font-bold text-slate-500 uppercase block text-[10px]">Responsable AV:</span>
-                <span className="text-sm font-medium text-slate-800">{project.responsableAV}</span>
-              </div>
-              <div>
-                <span className="font-bold text-slate-500 uppercase block text-[10px]">Fecha Entrega Acordada:</span>
-                <span className="text-sm font-bold text-emerald-700">
-                  {project.planeacionFechas?.fechaFinalAcordada || 'Por definir'}
-                </span>
+                <span className="font-bold text-[#0052cc] block">Productor AV:</span>
+                <span className="font-semibold text-slate-800">{project.responsableAV || 'Celina Ibarra'}</span>
               </div>
             </div>
 
-            {/* Objectives & Audience */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 bg-slate-100 p-2 rounded-lg border-l-4 border-orange-500">
-                1. OBJETIVO, PÚBLICO Y MENSAJE PRINCIPAL
+            {/* 4. OBJECTIVES & AUDIENCE */}
+            <div className="space-y-1.5">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
+                <span>1. OBJETIVO, PÚBLICO Y MENSAJE</span>
+                <span className="text-[10px] text-blue-100 font-normal">Propósito de la pieza</span>
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <span className="font-bold text-slate-700">Objetivo del Video:</span>
-                  <p className="text-slate-700 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed">
-                    {project.objetivoContexto?.objetivo || 'Sin especificar.'}
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  <span className="font-bold text-[#0052cc] block text-[10px]">Objetivo del Video:</span>
+                  <p className="text-slate-800 line-clamp-3 leading-snug">
+                    {project.objetivoContexto?.objetivo || 'Por definir.'}
                   </p>
                 </div>
-                <div>
-                  <span className="font-bold text-slate-700">Mensaje Principal:</span>
-                  <p className="text-slate-700 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-200 leading-relaxed">
-                    {project.objetivoContexto?.mensajePrincipal || 'Sin especificar.'}
-                  </p>
-                </div>
-                <div>
-                  <span className="font-bold text-slate-700">Público Objetivo:</span>
-                  <p className="text-slate-700 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    {project.objetivoContexto?.publicoObjetivo || 'Sin especificar.'}
-                  </p>
-                </div>
-                <div>
-                  <span className="font-bold text-slate-700">Contexto / Evento Relacionado:</span>
-                  <p className="text-slate-700 mt-1 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    {project.objetivoContexto?.contexto || 'Sin especificar.'}{' '}
-                    {project.objetivoContexto?.eventoRelacionado ? `(${project.objetivoContexto.eventoRelacionado})` : ''}
+                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  <span className="font-bold text-[#0052cc] block text-[10px]">Mensaje Principal:</span>
+                  <p className="text-slate-800 line-clamp-3 leading-snug">
+                    {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Deliverables Table */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 bg-slate-100 p-2 rounded-lg border-l-4 border-orange-500">
+            {/* 5. DELIVERABLES TABLE */}
+            <div className="space-y-1">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
                 2. ENTREGABLES Y FORMATOS ACORDADOS
               </h3>
-              <table className="w-full text-left text-xs border-collapse border border-slate-200">
+              <table className="w-full text-left text-[11px] border-collapse border border-slate-200">
                 <thead>
-                  <tr className="border-b border-slate-300 bg-slate-100 text-slate-700 font-bold">
-                    <th className="p-2.5">Pieza</th>
-                    <th className="p-2.5">Tipo</th>
-                    <th className="p-2.5">Duración</th>
-                    <th className="p-2.5">Relación Aspecto</th>
-                    <th className="p-2.5">Canal Publicación</th>
-                    <th className="p-2.5">Subtítulos</th>
+                  <tr className="bg-slate-100 text-[#0052cc] font-bold border-b border-slate-200">
+                    <th className="p-1.5">Pieza / Nombre</th>
+                    <th className="p-1.5">Tipo</th>
+                    <th className="p-1.5">Duración</th>
+                    <th className="p-1.5">Formato</th>
+                    <th className="p-1.5">Canal</th>
+                    <th className="p-1.5">Subtítulos</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {project.entregables.map((del) => (
+                  {project.entregables.slice(0, 3).map((del) => (
                     <tr key={del.id}>
-                      <td className="p-2.5 font-bold text-slate-900">{del.nombre}</td>
-                      <td className="p-2.5 text-slate-700">{del.tipo}</td>
-                      <td className="p-2.5 text-slate-700">{del.duracion}</td>
-                      <td className="p-2.5 font-mono font-bold text-slate-900">{del.relacionAspecto}</td>
-                      <td className="p-2.5 text-slate-700">{del.canal}</td>
-                      <td className="p-2.5 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
+                      <td className="p-1.5 font-bold text-slate-900">{del.nombre}</td>
+                      <td className="p-1.5 text-slate-700">{del.tipo}</td>
+                      <td className="p-1.5 text-slate-700">{del.duracion}</td>
+                      <td className="p-1.5 font-mono font-bold text-slate-800">{del.relacionAspecto}</td>
+                      <td className="p-1.5 text-slate-700">{del.canal}</td>
+                      <td className="p-1.5 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Production Scope & Logistics */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 bg-slate-100 p-2 rounded-lg border-l-4 border-orange-500">
-                3. ALCANCE DE PRODUCCIÓN, PARTICIPANTES Y LOCACIONES
+            {/* 6. SCRIPT / ESCALETA SUMMARY */}
+            <div className="space-y-1">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
+                <span>3. ESTRUCTURA DE GUIÓN Y ESCALETA</span>
+                <span className="text-[10px] text-blue-100 font-bold">
+                  Estatus: {project.guionEscaletaInfo?.estado || 'En revisión'}
+                </span>
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">Personas en Cámara / Entrevistados:</span>
-                  <p className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-slate-800">
-                    {project.requerimientos?.personasEnCamara || 'Por confirmar.'}
-                  </p>
+              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-[11px] space-y-1">
+                <div className="flex justify-between font-bold text-[#0052cc] border-b border-slate-200 pb-1">
+                  <span>Tipo: {project.guionEscaletaInfo?.tipoGuion || 'Escaleta'}</span>
+                  <span>Requiere: {project.guionEscaletaInfo?.requiere ? 'SÍ' : 'NO'}</span>
                 </div>
-                <div className="space-y-1">
-                  <span className="font-bold text-slate-700">Locaciones Autorizadas:</span>
-                  <p className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-slate-800">
-                    {project.requerimientos?.locaciones || 'Por confirmar.'}
+                {project.guionEscaletaInfo?.contenidoGuion && (
+                  <p className="font-mono text-[10px] text-slate-800 whitespace-pre-line line-clamp-4 leading-tight bg-white p-2 rounded border border-slate-200">
+                    {project.guionEscaletaInfo.contenidoGuion}
                   </p>
+                )}
+              </div>
+            </div>
+
+            {/* 7. RECORDING DATES & FINAL DELIVERY */}
+            <div className="space-y-1">
+              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                4. FECHAS DE RODAJE Y ENTREGA FINAL
+              </h3>
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  <span className="font-bold text-[#0052cc] block text-[10px]">Días de Grabación ({fechasRodaje.length}):</span>
+                  <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-0.5 font-semibold">
+                    {fechasRodaje.map((fecha, idx) => (
+                      <li key={idx}>
+                        Día {idx + 1}: <span className="font-mono text-slate-900">{fecha}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-col justify-between">
+                  <div>
+                    <span className="font-bold text-[#0052cc] block text-[10px]">Último Día de Rodaje:</span>
+                    <span className="font-mono font-bold text-slate-900">{ultimoDiaRodaje}</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200">
+                    <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega Acordada:</span>
+                    <span className="font-mono font-black text-sm text-[#0052cc]">
+                      {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal || 'Por definir'}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Script & Escaleta Section */}
-            {project.guionEscaletaInfo?.requiere && (
-              <div className="space-y-3">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 bg-slate-100 p-2 rounded-lg border-l-4 border-orange-500">
-                  4. ESTRUCTURA DE GUIÓN / ESCALETA ACORDADA
-                </h3>
-                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-xs space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                    <div>
-                      <span className="font-bold text-slate-700">Tipo de Estructura: </span>
-                      <span className="text-slate-900 font-semibold">{project.guionEscaletaInfo.tipoGuion}</span>
-                    </div>
-                    <div>
-                      <span className="font-bold text-slate-700">Estado del Guión: </span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${
-                        project.guionEscaletaInfo.estado === 'Aprobado' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {project.guionEscaletaInfo.estado}
-                      </span>
-                    </div>
-                  </div>
-                  {project.guionEscaletaInfo.contenidoGuion && (
-                    <div>
-                      <span className="font-bold text-slate-700 block mb-1">Estructura por Escenas / Diálogos:</span>
-                      <pre className="whitespace-pre-wrap font-sans text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200 text-xs">
-                        {project.guionEscaletaInfo.contenidoGuion}
-                      </pre>
-                    </div>
-                  )}
-                  {project.guionEscaletaInfo.observaciones && (
-                    <p className="text-slate-600 italic text-[11px]">
-                      * Observaciones: {project.guionEscaletaInfo.observaciones}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Pending Tasks for Requestor */}
-            {project.pendientes && project.pendientes.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 bg-amber-50 p-2 rounded-lg border-l-4 border-amber-600">
-                  5. PENDIENTES Y RESPONSABILIDADES DEL SOLICITANTE
-                </h3>
-                <ul className="list-disc list-inside space-y-1 text-xs text-slate-800 bg-amber-50/50 p-3.5 rounded-xl border border-amber-200">
-                  {project.pendientes.map((p) => (
-                    <li key={p.id} className={p.estado === 'Resuelto' ? 'line-through text-slate-400' : 'font-medium'}>
-                      {p.descripcion} [{p.estado}]
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {/* Official Terms & Approval Box */}
-            <div className="mt-8 border-2 border-slate-900 rounded-2xl p-6 bg-slate-50 space-y-4">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
-                DECLARACIÓN DE CONFORMIDAD Y APROBACIÓN DE BRIEF
+            {/* 8. PENDING ITEMS & APPROVAL DECLARATION */}
+            <div className="border-2 border-[#0052cc] rounded-xl p-3 bg-slate-50/80 space-y-2 mt-auto">
+              <h4 className="text-[10px] font-black uppercase text-[#0052cc] tracking-wider">
+                DECLARACIÓN Y APROBACIÓN CONFORME DEL SOLICITANTE
               </h4>
-              <p className="text-xs text-slate-800 leading-relaxed italic border-l-2 border-orange-500 pl-3">
-                "Al aprobar este brief, el solicitante confirma que el objetivo, alcance, entregables, participantes y fechas descritos corresponden a la solicitud realizada. Cualquier modificación posterior puede afectar el calendario y la fecha de entrega."
+              <p className="text-[10px] text-slate-700 italic leading-snug">
+                "Al firmar o confirmar este brief, el solicitante valida los objetivos, entregables, guión y cronograma aquí acordados. Thomas Wagner .Mx tomará como base este alcance para la ejecución."
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-slate-200 text-xs">
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px]">
                 <div>
-                  <span className="text-slate-500 block">Nombre del Solicitante:</span>
-                  <span className="font-bold text-slate-900">{project.solicitante || '______________________'}</span>
+                  <span className="text-slate-500 block">Solicitante:</span>
+                  <span className="font-bold text-slate-900">{project.solicitante || '_____________'}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Fecha de Aprobación:</span>
-                  <span className="font-bold text-slate-900">
-                    {project.aprobacion?.fechaAprobacion || 'Pendiente'}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Estatus de Aprobación:</span>
-                  <span className="font-bold text-purple-700">
+                  <span className="text-slate-500 block">Estatus Aprobación:</span>
+                  <span className="font-bold text-[#0052cc]">
                     {project.aprobacion?.estadoAprobacion || 'Pendiente de envío'}
                   </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Productora:</span>
+                  <span className="font-bold text-[#d91424]">Thomas Wagner .Mx</span>
                 </div>
               </div>
             </div>
@@ -291,22 +323,22 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
         {/* Modal Footer Controls */}
         <div className="bg-[#0a1128] p-4 px-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 shrink-0 no-print">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="font-semibold text-slate-300">Cambiar estado de aprobación:</span>
+            <span className="font-semibold text-slate-300">Estado de aprobación:</span>
             <button
               onClick={() => onUpdateApprovalStatus('Enviado')}
-              className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 text-purple-300 font-bold rounded-lg border border-purple-500/50"
+              className="px-3 py-1.5 bg-blue-950 hover:bg-blue-900 text-blue-300 font-bold rounded-lg border border-blue-600/50"
             >
               Marcar Enviado
             </button>
             <button
               onClick={() => onUpdateApprovalStatus('Aprobado')}
-              className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-300 font-bold rounded-lg border border-emerald-500/50"
+              className="px-3 py-1.5 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 font-bold rounded-lg border border-emerald-600/50"
             >
               Aprobar Brief
             </button>
             <button
               onClick={() => onUpdateApprovalStatus('Cambios solicitados')}
-              className="px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 text-amber-300 font-bold rounded-lg border border-amber-500/50"
+              className="px-3 py-1.5 bg-amber-950 hover:bg-amber-900 text-amber-300 font-bold rounded-lg border border-amber-600/50"
             >
               Solicitar Cambios
             </button>
@@ -315,10 +347,18 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           <div className="flex items-center space-x-3">
             <button
               onClick={handlePrint}
-              className="px-4 py-2 bg-orange-500 hover:bg-orange-600 text-slate-950 font-black rounded-xl text-xs flex items-center space-x-1.5"
+              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs flex items-center space-x-1.5 border border-slate-700"
             >
               <Printer className="w-4 h-4" />
-              <span>Imprimir Documento</span>
+              <span>Imprimir / PDF del Navegador</span>
+            </button>
+            <button
+              onClick={handleDownloadPDF}
+              disabled={isGeneratingPdf}
+              className="px-4 py-2 bg-[#0052cc] hover:bg-blue-600 text-white font-black rounded-xl text-xs flex items-center space-x-1.5 shadow-lg"
+            >
+              <Download className="w-4 h-4" />
+              <span>Descargar PDF (1 Pág)</span>
             </button>
             <button
               onClick={onClose}
@@ -332,4 +372,3 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
     </div>
   );
 };
-

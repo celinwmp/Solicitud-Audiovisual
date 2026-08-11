@@ -145,6 +145,7 @@ export interface Project {
     fechaViableProduccion: string;
     fechaFinalAcordada: string;
     fechaTentativaGrabacion: string;
+    fechasGrabacion?: string[];
     fechaPrimerCorte: string;
     fechaRevisionSolicitante: string;
     fechaAjustes: string;
