@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { X, Printer, Download, FileText, Check, Loader2, Clapperboard } from 'lucide-react';
+import { X, Printer, Download, FileText, Check, Loader2, Clapperboard, Layers } from 'lucide-react';
 import { Project } from '../types';
 import { ScriptRenderer } from './ScriptRenderer';
 import jsPDF from 'jspdf';
@@ -18,7 +18,8 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
   onClose,
   onUpdateApprovalStatus,
 }) => {
-  const documentRef = useRef<HTMLDivElement>(null);
+  const page1Ref = useRef<HTMLDivElement>(null);
+  const page2Ref = useRef<HTMLDivElement>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   if (!isOpen) return null;
@@ -28,18 +29,9 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
   };
 
   const handleDownloadPDF = async () => {
-    if (!documentRef.current) return;
+    if (!page1Ref.current) return;
     setIsGeneratingPdf(true);
     try {
-      const element = documentRef.current;
-      const canvas = await html2canvas(element, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff',
-      });
-
-      const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
@@ -48,22 +40,28 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-      let heightLeft = imgHeight;
-      let position = 0;
+      // Render Page 1 (Brief Operativo, Entregables y Fechas)
+      const canvas1 = await html2canvas(page1Ref.current, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff',
+      });
+      const imgData1 = canvas1.toDataURL('image/png');
+      pdf.addImage(imgData1, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
 
-      // Add first page
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-      heightLeft -= pdfHeight;
-
-      // Add additional pages if the script or content is long
-      while (heightLeft > 0) {
-        position = position - pdfHeight;
+      // Render Page 2 (Guión Audiovisual y Escaleta de Producción)
+      if (page2Ref.current) {
+        const canvas2 = await html2canvas(page2Ref.current, {
+          scale: 2,
+          useCORS: true,
+          logging: false,
+          backgroundColor: '#ffffff',
+        });
+        const imgData2 = canvas2.toDataURL('image/png');
         pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
-        heightLeft -= pdfHeight;
+        pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
       }
 
       pdf.save(`Brief_${project.folio || 'Proyecto'}_ThomasWagnerMx.pdf`);
@@ -94,7 +92,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
             <div className="flex items-center space-x-2">
               <FileText className="w-4 h-4 text-[#0052cc]" />
               <h2 className="text-sm font-bold text-white tracking-wide">
-                Documento Oficial PDF - Thomas Wagner .Mx
+                Reporte PDF Oficial (2 Páginas: Brief + Guión) - Thomas Wagner .Mx
               </h2>
             </div>
           </div>
@@ -108,12 +106,12 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               {isGeneratingPdf ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Generando PDF...</span>
+                  <span>Generando PDF 2 Páginas...</span>
                 </>
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  <span>Descargar PDF Oficial</span>
+                  <span>Descargar PDF (2 Páginas)</span>
                 </>
               )}
             </button>
@@ -126,234 +124,320 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Container with standard document canvas */}
-        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex justify-center">
-          <div
-            ref={documentRef}
-            className="print-area bg-white text-slate-900 p-8 w-[794px] min-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0"
-            style={{ boxSizing: 'border-box' }}
-          >
-            {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}
-            <div className="border-b-2 border-[#d91424] pb-3 flex items-center justify-between">
-              {/* Logo Side */}
-              <div className="flex flex-col">
-                <div className="text-3xl font-black tracking-tight leading-none font-sans">
-                  <span className="text-[#0052cc]">Thomas</span>
-                  <span className="text-[#0052cc] ml-1.5">Wagner</span>
-                  <span className="text-[#d91424]">.Mx</span>
-                </div>
-                <span className="text-[11px] font-bold text-[#0052cc] tracking-wide mt-0.5">
-                  Business Development Agency
-                </span>
-                <span className="mt-1 px-2.5 py-0.5 bg-[#d91424] text-white text-[9px] font-bold rounded-full w-fit">
-                  www.thomaswagner.mx
-                </span>
-              </div>
-
-              {/* Red Divider Line */}
-              <div className="w-[2px] h-16 bg-[#d91424] mx-4" />
-
-              {/* Producer Info Side */}
-              <div className="text-right text-[11px] leading-snug text-slate-800 font-sans space-y-0.5">
-                <div className="text-base font-black text-[#0052cc]">Celina Ibarra</div>
-                <div className="text-xs font-bold text-[#0052cc]">Audiovisual Creative Producer</div>
-                <div className="text-slate-700 font-medium">✉ ibarra@thomaswagner.mx</div>
-                <div className="text-slate-600 font-medium text-[10px]">
-                  📍 Level Tower B - 2. Floor, Av. Antea 1130, Querétaro, Mx
-                </div>
-                <div className="text-slate-800 font-bold">📞 +52 442 383 8408</div>
-              </div>
+        {/* Scrollable Container with standard 2-page document canvas */}
+        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex flex-col items-center space-y-6">
+          
+          {/* ======================================================== */}
+          {/* HOJA 1: BRIEF OPERATIVO, OBJETIVOS, ENTREGABLES Y FECHAS */}
+          {/* ======================================================== */}
+          <div className="w-full max-w-[794px] flex flex-col items-center">
+            <div className="w-full flex items-center justify-between px-2 mb-1.5 text-xs text-slate-400 font-semibold no-print">
+              <span className="flex items-center space-x-1">
+                <FileText className="w-3.5 h-3.5 text-[#0052cc]" />
+                <span className="text-slate-200 font-bold">HOJA 1:</span> Brief de Producción, Alcance y Cronograma
+              </span>
+              <span className="bg-slate-800 px-2 py-0.5 rounded text-[10px] text-slate-300">Página 1 de 2</span>
             </div>
 
-            {/* 2. TITLE & PROJECT META BANNER */}
-            <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-3 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-[10px] font-black uppercase text-[#0052cc] tracking-widest block">
-                  BRIEF OFICIAL DE PRODUCCIÓN AUDIOVISUAL
-                </span>
-                <h1 className="text-base font-black text-slate-900 tracking-tight">
-                  PROYECTO: {project.nombreProyecto || 'Sin título'}
-                </h1>
-              </div>
-
-              <div className="text-right space-y-0.5 text-[11px]">
-                <div>
-                  <span className="text-slate-500 font-semibold">Folio:</span>{' '}
-                  <span className="font-mono font-black text-[#0052cc]">{project.folio}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 font-semibold">Fecha:</span>{' '}
-                  <span className="font-semibold text-slate-800">{project.fechaSolicitud || 'Hoy'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* 3. GENERAL PROJECT INFO */}
-            <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px]">
-              <div>
-                <span className="font-bold text-[#0052cc] block">Solicitante:</span>
-                <span className="font-semibold text-slate-800">{project.solicitante || 'Por definir'}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#0052cc] block">Área / Unidad:</span>
-                <span className="font-semibold text-slate-800">{project.unidadNegocio || 'General'}</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#0052cc] block">Productor AV:</span>
-                <span className="font-semibold text-slate-800">{project.responsableAV || 'Celina Ibarra'}</span>
-              </div>
-            </div>
-
-            {/* 4. OBJECTIVES & AUDIENCE */}
-            <div className="space-y-1.5">
-              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
-                <span>1. OBJETIVO, PÚBLICO Y MENSAJE</span>
-                <span className="text-[10px] text-blue-100 font-normal">Propósito de la pieza</span>
-              </h3>
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                  <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Objetivo del Video:</span>
-                  <p className="text-slate-800 leading-relaxed">
-                    {project.objetivoContexto?.objetivo || 'Por definir.'}
-                  </p>
-                </div>
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                  <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Mensaje Principal:</span>
-                  <p className="text-slate-800 leading-relaxed">
-                    {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* 5. DELIVERABLES TABLE */}
-            <div className="space-y-1.5">
-              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
-                2. ENTREGABLES Y FORMATOS ACORDADOS
-              </h3>
-              <table className="w-full text-left text-[11px] border-collapse border border-slate-200">
-                <thead>
-                  <tr className="bg-slate-100 text-[#0052cc] font-bold border-b border-slate-200">
-                    <th className="p-1.5">Pieza / Nombre</th>
-                    <th className="p-1.5">Tipo</th>
-                    <th className="p-1.5">Duración</th>
-                    <th className="p-1.5">Formato</th>
-                    <th className="p-1.5">Canal</th>
-                    <th className="p-1.5">Subtítulos</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {project.entregables.map((del) => (
-                    <tr key={del.id}>
-                      <td className="p-1.5 font-bold text-slate-900">{del.nombre}</td>
-                      <td className="p-1.5 text-slate-700">{del.tipo}</td>
-                      <td className="p-1.5 text-slate-700">{del.duracion}</td>
-                      <td className="p-1.5 font-mono font-bold text-slate-800">{del.relacionAspecto}</td>
-                      <td className="p-1.5 text-slate-700">{del.canal}</td>
-                      <td className="p-1.5 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* 6. FULL SCRIPT / ESCALETA SECTION WITH PROFESSIONAL SCRIPT FORMAT */}
-            <div className="space-y-2">
-              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
-                <span>3. GUIÓN AUDIOVISUAL Y ESCALETA DE PRODUCCIÓN</span>
-                <span className="text-[10px] text-blue-100 font-bold">
-                  {project.guionEscaletaInfo?.tipoGuion || 'Estructura'}
-                </span>
-              </h3>
-
-              {/* Full Script rendered without line-clamp, styled with industry script formatting */}
-              <ScriptRenderer
-                guionInfo={project.guionEscaletaInfo}
-                personasEnCamara={project.requerimientos?.personasEnCamara}
-                isPrintVersion={true}
-              />
-            </div>
-
-            {/* 7. RECORDING DATES & FINAL DELIVERY */}
-            <div className="space-y-1.5">
-              <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
-                4. FECHAS DE RODAJE Y ENTREGA FINAL
-              </h3>
-              <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                  <span className="font-bold text-[#0052cc] block text-[10px]">Días de Grabación ({fechasRodaje.length}):</span>
-                  <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-1 font-semibold">
-                    {fechasRodaje.map((fecha, idx) => (
-                      <li key={idx}>
-                        Día {idx + 1}: <span className="font-mono text-slate-900">{fecha}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col justify-between">
-                  <div>
-                    <span className="font-bold text-[#0052cc] block text-[10px]">Último Día de Rodaje:</span>
-                    <span className="font-mono font-bold text-slate-900">{ultimoDiaRodaje}</span>
+            <div
+              ref={page1Ref}
+              className="print-area bg-white text-slate-900 p-8 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
+              style={{ boxSizing: 'border-box' }}
+            >
+              {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}
+              <div className="border-b-2 border-[#d91424] pb-3 flex items-center justify-between">
+                {/* Logo Side */}
+                <div className="flex flex-col">
+                  <div className="text-3xl font-black tracking-tight leading-none font-sans">
+                    <span className="text-[#0052cc]">Thomas</span>
+                    <span className="text-[#0052cc] ml-1.5">Wagner</span>
+                    <span className="text-[#d91424]">.Mx</span>
                   </div>
-                  <div className="pt-2 border-t border-slate-200">
-                    <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega (+7 días hábiles):</span>
-                    <span className="font-mono font-black text-sm text-[#0052cc]">
-                      {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal || 'Por definir'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 7.5. REFERENCIAS Y MATERIALES DE INSPIRACIÓN (Si existen) */}
-            {project.referencias && project.referencias.length > 0 && (
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
-                  5. REFERENCIAS VISUALES Y MATERIALES
-                </h3>
-                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] space-y-1">
-                  {project.referencias.map((refItem) => (
-                    <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-1">
-                      <div className="truncate pr-2">
-                        <span className="font-bold text-slate-900">{refItem.titulo}: </span>
-                        <span className="text-slate-600 truncate">{refItem.descripcion || refItem.url}</span>
-                      </div>
-                      <span className="font-mono text-[9px] text-[#0052cc] font-bold bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
-                        {refItem.tipo}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* 8. PENDING ITEMS & APPROVAL DECLARATION */}
-            <div className="border-2 border-[#0052cc] rounded-xl p-3 bg-slate-50/80 space-y-2 mt-auto">
-              <h4 className="text-[10px] font-black uppercase text-[#0052cc] tracking-wider">
-                DECLARACIÓN Y APROBACIÓN CONFORME DEL SOLICITANTE
-              </h4>
-              <p className="text-[10px] text-slate-700 italic leading-snug">
-                "Al firmar o confirmar este brief, el solicitante valida los objetivos, entregables, guión y cronograma aquí acordados. Thomas Wagner .Mx tomará como base este alcance para la ejecución."
-              </p>
-
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px]">
-                <div>
-                  <span className="text-slate-500 block">Solicitante:</span>
-                  <span className="font-bold text-slate-900">{project.solicitante || '_____________'}</span>
-                </div>
-                <div>
-                  <span className="text-slate-500 block">Estatus Aprobación:</span>
-                  <span className="font-bold text-[#0052cc]">
-                    {project.aprobacion?.estadoAprobacion || 'Pendiente de envío'}
+                  <span className="text-[11px] font-bold text-[#0052cc] tracking-wide mt-0.5">
+                    Business Development Agency
+                  </span>
+                  <span className="mt-1 px-2.5 py-0.5 bg-[#d91424] text-white text-[9px] font-bold rounded-full w-fit">
+                    www.thomaswagner.mx
                   </span>
                 </div>
+
+                {/* Red Divider Line */}
+                <div className="w-[2px] h-16 bg-[#d91424] mx-4" />
+
+                {/* Producer Info Side */}
+                <div className="text-right text-[11px] leading-snug text-slate-800 font-sans space-y-0.5">
+                  <div className="text-base font-black text-[#0052cc]">Celina Ibarra</div>
+                  <div className="text-xs font-bold text-[#0052cc]">Audiovisual Creative Producer</div>
+                  <div className="text-slate-700 font-medium">✉ ibarra@thomaswagner.mx</div>
+                  <div className="text-slate-600 font-medium text-[10px]">
+                    📍 Level Tower B - 2. Floor, Av. Antea 1130, Querétaro, Mx
+                  </div>
+                  <div className="text-slate-800 font-bold">📞 +52 442 383 8408</div>
+                </div>
+              </div>
+
+              {/* 2. TITLE & PROJECT META BANNER */}
+              <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-3 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-slate-500 block">Productora:</span>
-                  <span className="font-bold text-[#d91424]">Thomas Wagner .Mx</span>
+                  <span className="text-[10px] font-black uppercase text-[#0052cc] tracking-widest block">
+                    BRIEF OFICIAL DE PRODUCCIÓN AUDIOVISUAL
+                  </span>
+                  <h1 className="text-base font-black text-slate-900 tracking-tight">
+                    PROYECTO: {project.nombreProyecto || 'Sin título'}
+                  </h1>
+                </div>
+
+                <div className="text-right space-y-0.5 text-[11px]">
+                  <div>
+                    <span className="text-slate-500 font-semibold">Folio:</span>{' '}
+                    <span className="font-mono font-black text-[#0052cc]">{project.folio}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 font-semibold">Fecha:</span>{' '}
+                    <span className="font-semibold text-slate-800">{project.fechaSolicitud || 'Hoy'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. GENERAL PROJECT INFO */}
+              <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px]">
+                <div>
+                  <span className="font-bold text-[#0052cc] block">Solicitante:</span>
+                  <span className="font-semibold text-slate-800">{project.solicitante || 'Por definir'}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-[#0052cc] block">Unidad de Negocio:</span>
+                  <span className="font-semibold text-slate-800">{project.unidadNegocio || 'General'}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-[#0052cc] block">Productor AV:</span>
+                  <span className="font-semibold text-slate-800">{project.responsableAV || 'Celina Ibarra'}</span>
+                </div>
+              </div>
+
+              {/* 4. OBJECTIVES & AUDIENCE */}
+              <div className="space-y-1.5">
+                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
+                  <span>1. OBJETIVO, PÚBLICO Y MENSAJE</span>
+                  <span className="text-[10px] text-blue-100 font-normal">Propósito de la pieza</span>
+                </h3>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[10px] mb-1">Objetivo del Video:</span>
+                    <p className="text-slate-800 leading-relaxed text-[11px]">
+                      {project.objetivoContexto?.objetivo || 'Por definir.'}
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[10px] mb-1">Mensaje Principal:</span>
+                    <p className="text-slate-800 leading-relaxed text-[11px]">
+                      {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. DELIVERABLES TABLE */}
+              <div className="space-y-1.5">
+                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                  2. ENTREGABLES Y FORMATOS ACORDADOS
+                </h3>
+                <table className="w-full text-left text-[11px] border-collapse border border-slate-200">
+                  <thead>
+                    <tr className="bg-slate-100 text-[#0052cc] font-bold border-b border-slate-200">
+                      <th className="p-1.5">Pieza / Nombre</th>
+                      <th className="p-1.5">Tipo</th>
+                      <th className="p-1.5">Duración</th>
+                      <th className="p-1.5">Formato</th>
+                      <th className="p-1.5">Canal</th>
+                      <th className="p-1.5">Subtítulos</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200">
+                    {project.entregables.map((del) => (
+                      <tr key={del.id}>
+                        <td className="p-1.5 font-bold text-slate-900">{del.nombre}</td>
+                        <td className="p-1.5 text-slate-700">{del.tipo}</td>
+                        <td className="p-1.5 text-slate-700">{del.duracion}</td>
+                        <td className="p-1.5 font-mono font-bold text-slate-800">{del.relacionAspecto}</td>
+                        <td className="p-1.5 text-slate-700">{del.canal}</td>
+                        <td className="p-1.5 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* 6. RECORDING DATES & FINAL DELIVERY */}
+              <div className="space-y-1.5">
+                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                  3. FECHAS DE RODAJE Y ENTREGA FINAL
+                </h3>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Días de Grabación ({fechasRodaje.length}):</span>
+                    <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-1 font-semibold">
+                      {fechasRodaje.map((fecha, idx) => (
+                        <li key={idx}>
+                          Día {idx + 1}: <span className="font-mono text-slate-900">{fecha}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between">
+                    <div>
+                      <span className="font-bold text-[#0052cc] block text-[10px]">Último Día de Rodaje:</span>
+                      <span className="font-mono font-bold text-slate-900 text-xs">{ultimoDiaRodaje}</span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-200">
+                      <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega (+7 días hábiles):</span>
+                      <span className="font-mono font-black text-sm text-[#0052cc]">
+                        {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal || 'Por definir'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 7. REFERENCIAS Y MATERIALES (Si existen) */}
+              {project.referencias && project.referencias.length > 0 && (
+                <div className="space-y-1.5">
+                  <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                    4. REFERENCIAS VISUALES Y MATERIALES
+                  </h3>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] space-y-1">
+                    {project.referencias.map((refItem) => (
+                      <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-1">
+                        <div className="truncate pr-2">
+                          <span className="font-bold text-slate-900">{refItem.titulo}: </span>
+                          <span className="text-slate-600 truncate">{refItem.descripcion || refItem.url}</span>
+                        </div>
+                        <span className="font-mono text-[9px] text-[#0052cc] font-bold bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                          {refItem.tipo}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SCRIPT ATTACHMENT NOTICE */}
+              <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+                <div className="flex items-center space-x-2">
+                  <Clapperboard className="w-4 h-4 text-[#0052cc]" />
+                  <span className="font-bold text-[#0052cc]">
+                    Guión y Escaleta Técnica:
+                  </span>
+                  <span className="text-slate-700">
+                    Anexo completo en la <strong className="text-slate-900">Hoja 2</strong> de este reporte oficial.
+                  </span>
+                </div>
+                <span className="font-mono font-bold text-xs bg-white text-[#0052cc] px-2 py-0.5 rounded border border-blue-200">
+                  Ver Hoja 2 →
+                </span>
+              </div>
+
+              {/* 8. APPROVAL DECLARATION */}
+              <div className="border-2 border-[#0052cc] rounded-xl p-3 bg-slate-50/80 space-y-1.5 mt-auto">
+                <h4 className="text-[10px] font-black uppercase text-[#0052cc] tracking-wider">
+                  DECLARACIÓN Y APROBACIÓN CONFORME DEL SOLICITANTE
+                </h4>
+                <p className="text-[10px] text-slate-700 italic leading-snug">
+                  "Al firmar o confirmar este brief, el solicitante valida los objetivos, entregables, guión y cronograma aquí acordados. Thomas Wagner .Mx tomará como base este alcance para la ejecución."
+                </p>
+
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px]">
+                  <div>
+                    <span className="text-slate-500 block">Solicitante:</span>
+                    <span className="font-bold text-slate-900">{project.solicitante || '_____________'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Estatus Aprobación:</span>
+                    <span className="font-bold text-[#0052cc]">
+                      {project.aprobacion?.estadoAprobacion || 'Pendiente de envío'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 block">Productora:</span>
+                    <span className="font-bold text-[#d91424]">Thomas Wagner .Mx</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* ======================================================== */}
+          {/* HOJA 2: GUIÓN AUDIOVISUAL, ESCALETA Y DIÁLOGOS TÉCNICOS  */}
+          {/* ======================================================== */}
+          <div className="w-full max-w-[794px] flex flex-col items-center">
+            <div className="w-full flex items-center justify-between px-2 mb-1.5 text-xs text-slate-400 font-semibold no-print">
+              <span className="flex items-center space-x-1">
+                <Clapperboard className="w-3.5 h-3.5 text-[#0052cc]" />
+                <span className="text-slate-200 font-bold">HOJA 2:</span> Guión Audiovisual y Escaleta de Producción
+              </span>
+              <span className="bg-slate-800 px-2 py-0.5 rounded text-[10px] text-slate-300">Página 2 de 2</span>
+            </div>
+
+            <div
+              ref={page2Ref}
+              className="print-area bg-white text-slate-900 p-8 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
+              style={{ boxSizing: 'border-box' }}
+            >
+              {/* Header Mini Hoja 2 */}
+              <div className="border-b-2 border-[#0052cc] pb-3 flex items-center justify-between">
+                <div>
+                  <div className="text-xl font-black tracking-tight font-sans">
+                    <span className="text-[#0052cc]">Thomas</span>
+                    <span className="text-[#0052cc] ml-1">Wagner</span>
+                    <span className="text-[#d91424]">.Mx</span>
+                  </div>
+                  <span className="text-[10px] font-bold text-slate-500 tracking-wide">
+                    Anexo Técnico de Producción - Guión & Diálogos
+                  </span>
+                </div>
+
+                <div className="text-right text-[10px] text-slate-600">
+                  <div className="font-bold text-slate-900">{project.nombreProyecto}</div>
+                  <div>Folio: <strong className="font-mono text-[#0052cc]">{project.folio}</strong> | Hoja 2 de 2</div>
+                </div>
+              </div>
+
+              {/* Script Title Banner */}
+              <div className="bg-[#0052cc] text-white p-2.5 px-3 rounded-lg flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <Clapperboard className="w-4 h-4 text-white" />
+                  <span className="font-black text-xs uppercase tracking-wider">
+                    GUIÓN TÉCNICO AUDIOVISUAL & ESCALETA DE CONTENIDOS
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                  Estatus: {project.guionEscaletaInfo?.estado || 'En revisión'}
+                </span>
+              </div>
+
+              {/* Full Script Body */}
+              <div className="flex-1 overflow-hidden">
+                <ScriptRenderer
+                  guionInfo={project.guionEscaletaInfo}
+                  personasEnCamara={project.requerimientos?.personasEnCamara}
+                  isPrintVersion={true}
+                />
+              </div>
+
+              {/* Guion Footer Signatures / Validation */}
+              <div className="border-t border-slate-200 pt-3 flex items-center justify-between text-[10px] text-slate-600">
+                <div>
+                  <span>Proyecto: <strong>{project.nombreProyecto}</strong></span>
+                  <span className="mx-2">•</span>
+                  <span>Unidad: <strong>{project.unidadNegocio}</strong></span>
+                </div>
+                <div className="text-right font-medium">
+                  Documento emitido por <strong className="text-[#0052cc]">Thomas Wagner .Mx</strong> para revisión y ajustes de contenido.
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
 
         {/* Modal Footer Controls */}
@@ -394,7 +478,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               className="px-4 py-2 bg-[#0052cc] hover:bg-blue-600 text-white font-black rounded-xl text-xs flex items-center space-x-1.5 shadow-lg"
             >
               <Download className="w-4 h-4" />
-              <span>Descargar PDF Oficial</span>
+              <span>Descargar PDF (2 Páginas)</span>
             </button>
             <button
               onClick={onClose}
@@ -408,4 +492,5 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
     </div>
   );
 };
+
 

@@ -43,20 +43,22 @@
   }
 
   .print-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 20px !important;
+    position: relative !important;
+    left: auto !important;
+    top: auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 24px !important;
     box-shadow: none !important;
     border: none !important;
     background: white !important;
     color: black !important;
+    page-break-after: always;
+    break-after: page;
   }
 
   @page {
-    margin: 1.5cm;
+    margin: 1.2cm;
     size: A4 portrait;
   }
 }
