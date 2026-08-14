@@ -16,6 +16,11 @@ import {
   Image as ImageIcon,
   ExternalLink,
   Camera,
+  Clapperboard,
+  Film,
+  Mic,
+  Eye,
+  Edit3,
 } from 'lucide-react';
 import {
   Project,
@@ -29,6 +34,7 @@ import {
   UNIDADES_NEGOCIO,
 } from '../types';
 import { calculateSuggestedSchedule } from '../lib/dateUtils';
+import { ScriptRenderer } from './ScriptRenderer';
 
 interface BriefEditorProps {
   project: Project;
@@ -45,6 +51,7 @@ export const BriefEditor: React.FC<BriefEditorProps> = ({
 }) => {
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [copiedReport, setCopiedReport] = useState(false);
+  const [showScriptPreview, setShowScriptPreview] = useState(false);
 
   // High-contrast input class string matching Thomas Wagner .Mx brand
   const inputClass =
@@ -785,12 +792,41 @@ Thomas Wagner .Mx • Producción Audiovisual`;
 
             {/* 4. GUIÓN Y ESCALETA */}
             <div className="p-6 bg-slate-50">
-              <h2 className="text-sm font-black text-[#0052cc] uppercase tracking-wider flex items-center space-x-2 mb-4">
-                <span className="w-6 h-6 rounded-md bg-[#0052cc] text-white flex items-center justify-center text-xs font-black">
-                  4
-                </span>
-                <span>Estructura de Guión / Escaleta</span>
-              </h2>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <h2 className="text-sm font-black text-[#0052cc] uppercase tracking-wider flex items-center space-x-2">
+                  <span className="w-6 h-6 rounded-md bg-[#0052cc] text-white flex items-center justify-center text-xs font-black">
+                    4
+                  </span>
+                  <span>Estructura de Guión / Escaleta Audiovisual</span>
+                </h2>
+
+                <div className="flex items-center space-x-1.5 bg-slate-200 p-1 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setShowScriptPreview(false)}
+                    className={`flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      !showScriptPreview
+                        ? 'bg-white text-[#0052cc] shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Editor de Texto</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowScriptPreview(true)}
+                    className={`flex items-center space-x-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                      showScriptPreview
+                        ? 'bg-white text-[#0052cc] shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Vista Previa Guión</span>
+                  </button>
+                </div>
+              </div>
 
               <div className="space-y-4 text-xs">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -805,7 +841,7 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                           guionEscaletaInfo: {
                             ...project.guionEscaletaInfo,
                             requiere: isReq,
-                            tipoGuion: isReq ? project.guionEscaletaInfo?.tipoGuion || 'Escaleta / Estructura de Escenas' : 'Sin Guion',
+                            tipoGuion: isReq ? project.guionEscaletaInfo?.tipoGuion || 'Guion Técnico' : 'Sin Guion',
                             estado: isReq ? project.guionEscaletaInfo?.estado || 'Pendiente de redactar' : 'No requiere',
                           },
                         });
@@ -820,7 +856,7 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                   <div>
                     <label className="block text-slate-700 font-bold mb-1">Tipo de Estructura</label>
                     <select
-                      value={project.guionEscaletaInfo?.tipoGuion || 'Escaleta / Estructura de Escenas'}
+                      value={project.guionEscaletaInfo?.tipoGuion || 'Guion Técnico'}
                       onChange={(e) =>
                         onUpdateProject({
                           ...project,
@@ -833,8 +869,8 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                       }
                       className={selectClass}
                     >
+                      <option value="Guion Técnico">Guion Técnico (Bicolumna Video/Audio)</option>
                       <option value="Escaleta / Estructura de Escenas">Escaleta / Estructura de Escenas</option>
-                      <option value="Guion Técnico">Guion Técnico</option>
                       <option value="Guion Literario">Guion Literario</option>
                       <option value="Voz en Off / Teleprompter">Voz en Off / Teleprompter</option>
                       <option value="Sin Guion">Sin Guion / Grabación Libre</option>
@@ -860,31 +896,160 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                       <option value="Pendiente de redactar">Pendiente de redactar</option>
                       <option value="En borrador / Elaboración">En borrador / Elaboración</option>
                       <option value="En revisión por cliente">En revisión por cliente</option>
-                      <option value="Aprobado">Aprobado por cliente</option>
+                      <option value="Aprobado por cliente">Aprobado por cliente</option>
                       <option value="No requiere">No requiere</option>
                     </select>
                   </div>
                 </div>
 
+                {/* Script Templates Quick Action */}
+                {!showScriptPreview && (
+                  <div className="flex flex-wrap items-center gap-2 p-2.5 bg-blue-50/70 border border-blue-200 rounded-xl">
+                    <span className="text-[11px] font-bold text-[#0052cc] flex items-center space-x-1 mr-1">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Insertar Plantilla Rápida:</span>
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const template = `ESCENA 1: INT. OFICINA CORPORATIVA - DÍA
+VIDEO: Toma abierta del vocero saludando y animación de logotipo en pantalla.
+AUDIO: Música corporativa en bajo volumen. VOZ EN OFF: "Bienvenidos al nuevo periodo de innovación..."
+
+ESCENA 2: ÁREA DE PRODUCCIÓN Y REUNIONES
+VIDEO: B-roll dinámico con estabilizador mostrando al equipo trabajando en equipo.
+AUDIO: DIÁLOGO: "El compromiso de cada área hace posible alcanzar nuestros objetivos."
+
+ESCENA 3: CIERRE INSTITUCIONAL
+VIDEO: Gráfico final con llamado a la acción y datos de contacto de Thomas Wagner .Mx.
+AUDIO: Remate musical con sonido de marca.`;
+                        onUpdateProject({
+                          ...project,
+                          guionEscaletaInfo: {
+                            ...project.guionEscaletaInfo,
+                            requiere: true,
+                            tipoGuion: 'Guion Técnico',
+                            contenidoGuion: template,
+                          },
+                        });
+                      }}
+                      className="px-2.5 py-1 bg-white hover:bg-blue-100 text-[#0052cc] font-bold rounded-lg border border-blue-300 text-[11px] transition-colors"
+                    >
+                      🎬 Guion Técnico Bicolumna
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const template = `ESCALETA DE ESCENAS:
+• Escena 1: Introducción con logotipo institucional y gráficos clave.
+• Escena 2: Mensaje central y palabras del Director.
+• Escena 3: Recorrido dinámico por instalaciones y testimoniales de colaboradores.
+• Escena 4: Cierre con llamados a la acción para la convención anual.`;
+                        onUpdateProject({
+                          ...project,
+                          guionEscaletaInfo: {
+                            ...project.guionEscaletaInfo,
+                            requiere: true,
+                            tipoGuion: 'Escaleta / Estructura de Escenas',
+                            contenidoGuion: template,
+                          },
+                        });
+                      }}
+                      className="px-2.5 py-1 bg-white hover:bg-blue-100 text-[#0052cc] font-bold rounded-lg border border-blue-300 text-[11px] transition-colors"
+                    >
+                      📋 Escaleta de Escenas
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const template = `[LOCUCIÓN / VOZ EN OFF PRINCIPAL]
+"Bienvenidos a una nueva etapa. En Thomas Wagner impulsamos cada proyecto con precisión y excelencia técnica. A través de este módulo conocerás nuestras directrices fundamentales y el equipo que te acompañará."`;
+                        onUpdateProject({
+                          ...project,
+                          guionEscaletaInfo: {
+                            ...project.guionEscaletaInfo,
+                            requiere: true,
+                            tipoGuion: 'Voz en Off / Teleprompter',
+                            contenidoGuion: template,
+                          },
+                        });
+                      }}
+                      className="px-2.5 py-1 bg-white hover:bg-blue-100 text-[#0052cc] font-bold rounded-lg border border-blue-300 text-[11px] transition-colors"
+                    >
+                      🎙️ Teleprompter / Locución
+                    </button>
+                  </div>
+                )}
+
+                {/* Content Editor or Live Preview */}
+                {showScriptPreview ? (
+                  <div className="p-4 bg-white border border-slate-300 rounded-xl shadow-sm space-y-2">
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                      <span className="font-bold text-[#0052cc] text-xs">
+                        Vista previa del formato en el reporte oficial PDF:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowScriptPreview(false)}
+                        className="text-xs text-blue-600 hover:underline font-bold"
+                      >
+                        Volver a editar texto
+                      </button>
+                    </div>
+                    <ScriptRenderer
+                      guionInfo={project.guionEscaletaInfo}
+                      personasEnCamara={project.requerimientos?.personasEnCamara}
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-slate-700 font-bold mb-1">
+                      Contenido Completo del Guión / Diálogos / Escaleta
+                    </label>
+                    <textarea
+                      rows={8}
+                      value={project.guionEscaletaInfo?.contenidoGuion || ''}
+                      onChange={(e) =>
+                        onUpdateProject({
+                          ...project,
+                          guionEscaletaInfo: {
+                            ...project.guionEscaletaInfo,
+                            requiere: true,
+                            contenidoGuion: e.target.value,
+                          },
+                        })
+                      }
+                      placeholder={`Escribe el guión con formato profesional. Ejemplo:\nESCENA 1: INT. LOBBY - DÍA\nVIDEO: Toma general con dolly.\nAUDIO: VOZ EN OFF: "Bienvenidos a Thomas Wagner..."`}
+                      className={`${textareaClass} font-mono text-[11px]`}
+                    />
+                    <span className="text-[10px] text-slate-500 italic block mt-1">
+                      💡 Tip de formato: Usa <strong>VIDEO:</strong> y <strong>AUDIO:</strong> o <strong>VOZ EN OFF:</strong> para generar automáticamente la tabla bicolumna en el reporte PDF.
+                    </span>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-slate-700 font-bold mb-1">
-                    Resumen o Texto de la Escaleta / Guión
+                    Observaciones Técnicas del Guión (Teleprompter, subtítulos, actores)
                   </label>
-                  <textarea
-                    rows={4}
-                    value={project.guionEscaletaInfo?.contenidoGuion || ''}
+                  <input
+                    type="text"
+                    value={project.guionEscaletaInfo?.observaciones || ''}
                     onChange={(e) =>
                       onUpdateProject({
                         ...project,
                         guionEscaletaInfo: {
                           ...project.guionEscaletaInfo,
                           requiere: true,
-                          contenidoGuion: e.target.value,
+                          observaciones: e.target.value,
                         },
                       })
                     }
-                    placeholder="Escribe la escaleta de escenas, bloques del video o diálogos..."
-                    className={textareaClass}
+                    placeholder="ej. Teleprompter para el CEO, subtítulos sincronizados, actor de doblaje."
+                    className={inputClass}
                   />
                 </div>
               </div>

@@ -75,15 +75,28 @@ export const INITIAL_MOCK_PROJECTS: Project[] = [
     },
     guionEscaletaInfo: {
       requiere: true,
-      tipoGuion: 'Escaleta / Estructura de Escenas',
-      estado: 'En borrador / Elaboración',
-      contenidoGuion: `ESCALETA PROPUESTA:
-• Escena 1: Introducción con animación de logotipo y gráficos del 18% sobre meta.
-• Escena 2: Entrevista Director Comercial (Mensaje de felicitación y estrategia 2027).
-• Escena 3: B-roll dinámico de oficinas, reuniones de equipo y firmas de proyectos.
-• Escena 4: Testimoniales cortos de 2 vendedores destacados (30s c/u).
-• Escena 5: Cierre con llamados a la acción para la convención anual.`,
-      observaciones: 'Pendiente afinar preguntas exactas para las 2 entrevistas con Roberto.',
+      tipoGuion: 'Guion Técnico',
+      estado: 'Aprobado por cliente',
+      contenidoGuion: `ESCENA 1: INT. OFICINAS QUERÉTARO - DÍA
+VIDEO: Plano general dinámico con dolly hacia el lobby. Animación de logotipo institucional e infografía con cifra destacada (+18% sobre meta anual).
+AUDIO: Música corporativa rítmica en crescendo. VOZ EN OFF: "2026 ha sido un año de hitos históricos para Thomas Wagner y nuestros clientes."
+
+ESCENA 2: DESPACHO DIRECCIÓN COMERCIAL
+VIDEO: Plano medio del Director Comercial sentado frente a ventanal, dirigiéndose a cámara con actitud empática y firme.
+AUDIO: DIRECTOR: "Quiero agradecer especialmente al equipo comercial y consultores. Este resultado refleja el compromiso y la confianza de cada cliente."
+
+ESCENA 3: SALA DE JUNTAS Y ESPACIOS ABIERTOS
+VIDEO: B-roll cinemático en cámara lenta: consultores revisando contratos, firmas de proyectos y apretones de manos con clientes internacionales.
+AUDIO: VOZ EN OFF: "Cada asesoría, cada auditoría y cada estrategia sumaron para consolidar nuestro liderazgo en México."
+
+ESCENA 4: ÁREA DE INNOVACIÓN Y TECNOLOGÍA
+VIDEO: Testimoniales breves de dos asesores comerciales senior en planos medios con iluminación de 3 puntos.
+AUDIO: ASESOR 1: "Superar la meta nos demuestra que el trabajo multidisciplinario marca la diferencia." ASESOR 2: "Listos para los retos que vienen en 2027."
+
+ESCENA 5: CIERRE CON LOGO Y LLAMADO A LA ACCIÓN
+VIDEO: Gráfico animado con cortinilla en azul y rojo corporativo, isotipo Thomas Wagner .Mx y leyenda: "Juntos construyendo el futuro".
+AUDIO: Remate musical con golpe sonoro de marca y desvanecimiento a negro.`,
+      observaciones: 'Teleprompter configurado para entrevista de Director Comercial.',
     },
     pendientes: [
       {
@@ -261,6 +274,27 @@ export const INITIAL_MOCK_PROJECTS: Project[] = [
       confidencialidad: false,
       otrosRequerimientos: '',
     },
+    guionEscaletaInfo: {
+      requiere: true,
+      tipoGuion: 'Guion Técnico',
+      estado: 'En revisión por cliente',
+      contenidoGuion: `ESCENA 1: BIENVENIDA INSTITUCIONAL (LOBBY CORPORATIVO)
+VIDEO: Toma en steadycam entrando al lobby. El CEO camina hacia la cámara con vestimenta smart casual y sonríe.
+AUDIO: CEO: "Bienvenido a la familia WMP. Hoy inicias una etapa de crecimiento, retos y aprendizaje continuo donde tu talento será el motor de grandes proyectos."
+
+ESCENA 2: NUESTRA CULTURA Y VALORES (ESPACIOS COLABORATIVOS)
+VIDEO: Tomas ágiles de equipos multidisciplinarios trabajando en pizarras interactivas, café y áreas de innovación.
+AUDIO: VOZ EN OFF: "Nuestra cultura se basa en la excelencia técnica, la transparencia y el espíritu de colaboración internacional."
+
+ESCENA 3: HERRAMIENTAS Y ACOMPAÑAMIENTO (OFICINAS Y LABS)
+VIDEO: Dos colaboradores jóvenes muestran la plataforma digital y el plan de mentoría asignado a cada nuevo integrante.
+AUDIO: COLABORADOR 1: "Desde tu primer día cuentas con un mentor y todas las herramientas para triunfar."
+
+ESCENA 4: CIERRE Y PRIMEROS PASOS
+VIDEO: Animación de logotipo de WMP Digital con badges de accesos a la plataforma de inducción y código QR.
+AUDIO: VOZ EN OFF: "Ingresa a tu portal LMS y da inicio a tu plan de inducción. ¡Mucho éxito en este nuevo camino!"`,
+      observaciones: 'Requiere teleprompter para el mensaje del CEO y subtítulos sincronizados en inglés y español.',
+    },
     pendientes: [
       {
         id: 'p-201',
@@ -384,6 +418,23 @@ export const INITIAL_MOCK_PROJECTS: Project[] = [
       revisionLegal: true,
       confidencialidad: true,
       otrosRequerimientos: '',
+    },
+    guionEscaletaInfo: {
+      requiere: true,
+      tipoGuion: 'Guion Técnico',
+      estado: 'En borrador / Elaboración',
+      contenidoGuion: `ESCENA 1: ACCESO A PLANTA Y REQUISITOS OBLIGATORIOS (EPP)
+VIDEO: Primer plano de técnico colocándose casco de seguridad con barboquejo, lentes de protección y botas con casquillo.
+AUDIO: VOZ EN OFF: "Tu seguridad comienza antes de cruzar la línea amarilla. Todo el personal y visitantes deben portar su EPP obligatorio en todo momento."
+
+ESCENA 2: DEMOSTRACIÓN DE POSTURAS ERGONÓMICAS Y MANEJO DE CARGAS
+VIDEO: Demostración en split screen: postura correcta (flexionando rodillas y espalda recta) vs postura incorrecta (marcada con X roja).
+AUDIO: VOZ EN OFF: "Al levantar cargas superiores a 15 kg, dobla siempre las rodillas manteniendo la carga pegada al cuerpo. Solicita apoyo para objetos voluminosos."
+
+ESCENA 3: RUTAS DE EVACUACIÓN Y PUNTOS DE REUNIÓN
+VIDEO: Gráfico 3D superpuesto sobre toma de la nave industrial señalando luces de emergencia y ruta hacia el punto de reunión exterior.
+AUDIO: VOZ EN OFF: "Identifica la salida de emergencia más cercana a tu estación de trabajo. La prevención salva vidas."`,
+      observaciones: 'Actor de doblaje institucional y supers con normas oficiales STPS.',
     },
     pendientes: [],
     preguntasFaltantes: [],

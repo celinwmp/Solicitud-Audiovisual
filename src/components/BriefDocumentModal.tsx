@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { X, Printer, Download, FileText, Check, Loader2 } from 'lucide-react';
+import { X, Printer, Download, FileText, Check, Loader2, Clapperboard } from 'lucide-react';
 import { Project } from '../types';
+import { ScriptRenderer } from './ScriptRenderer';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -37,17 +38,34 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
         logging: false,
         backgroundColor: '#ffffff',
       });
+
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
       });
+
       const pdfWidth = pdf.internal.pageSize.getWidth();
       const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
 
-      // Exactly 1 page
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      // Add first page
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+      heightLeft -= pdfHeight;
+
+      // Add additional pages if the script or content is long
+      while (heightLeft > 0) {
+        position = position - pdfHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight, undefined, 'FAST');
+        heightLeft -= pdfHeight;
+      }
+
       pdf.save(`Brief_${project.folio || 'Proyecto'}_ThomasWagnerMx.pdf`);
     } catch (err) {
       console.error('Error generando PDF:', err);
@@ -76,7 +94,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
             <div className="flex items-center space-x-2">
               <FileText className="w-4 h-4 text-[#0052cc]" />
               <h2 className="text-sm font-bold text-white tracking-wide">
-                Documento Oficial PDF (Página Única) - Thomas Wagner .Mx
+                Documento Oficial PDF - Thomas Wagner .Mx
               </h2>
             </div>
           </div>
@@ -95,7 +113,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               ) : (
                 <>
                   <Download className="w-4 h-4" />
-                  <span>Descargar PDF (1 Página)</span>
+                  <span>Descargar PDF Oficial</span>
                 </>
               )}
             </button>
@@ -108,11 +126,11 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable Container with standard 1-page A4 canvas for exact rendering */}
+        {/* Scrollable Container with standard document canvas */}
         <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex justify-center">
           <div
             ref={documentRef}
-            className="print-area bg-white text-slate-900 p-6 w-[794px] min-h-[1123px] h-[1123px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-tight flex flex-col justify-between shrink-0"
+            className="print-area bg-white text-slate-900 p-8 w-[794px] min-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0"
             style={{ boxSizing: 'border-box' }}
           >
             {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}
@@ -193,15 +211,15 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                 <span className="text-[10px] text-blue-100 font-normal">Propósito de la pieza</span>
               </h3>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span className="font-bold text-[#0052cc] block text-[10px]">Objetivo del Video:</span>
-                  <p className="text-slate-800 line-clamp-3 leading-snug">
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Objetivo del Video:</span>
+                  <p className="text-slate-800 leading-relaxed">
                     {project.objetivoContexto?.objetivo || 'Por definir.'}
                   </p>
                 </div>
-                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
-                  <span className="font-bold text-[#0052cc] block text-[10px]">Mensaje Principal:</span>
-                  <p className="text-slate-800 line-clamp-3 leading-snug">
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Mensaje Principal:</span>
+                  <p className="text-slate-800 leading-relaxed">
                     {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
                   </p>
                 </div>
@@ -209,7 +227,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
             </div>
 
             {/* 5. DELIVERABLES TABLE */}
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
                 2. ENTREGABLES Y FORMATOS ACORDADOS
               </h3>
@@ -225,7 +243,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {project.entregables.slice(0, 3).map((del) => (
+                  {project.entregables.map((del) => (
                     <tr key={del.id}>
                       <td className="p-1.5 font-bold text-slate-900">{del.nombre}</td>
                       <td className="p-1.5 text-slate-700">{del.tipo}</td>
@@ -239,36 +257,32 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               </table>
             </div>
 
-            {/* 6. SCRIPT / ESCALETA SUMMARY */}
-            <div className="space-y-1">
+            {/* 6. FULL SCRIPT / ESCALETA SECTION WITH PROFESSIONAL SCRIPT FORMAT */}
+            <div className="space-y-2">
               <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
-                <span>3. ESTRUCTURA DE GUIÓN Y ESCALETA</span>
+                <span>3. GUIÓN AUDIOVISUAL Y ESCALETA DE PRODUCCIÓN</span>
                 <span className="text-[10px] text-blue-100 font-bold">
-                  Estatus: {project.guionEscaletaInfo?.estado || 'En revisión'}
+                  {project.guionEscaletaInfo?.tipoGuion || 'Estructura'}
                 </span>
               </h3>
-              <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-[11px] space-y-1">
-                <div className="flex justify-between font-bold text-[#0052cc] border-b border-slate-200 pb-1">
-                  <span>Tipo: {project.guionEscaletaInfo?.tipoGuion || 'Escaleta'}</span>
-                  <span>Requiere: {project.guionEscaletaInfo?.requiere ? 'SÍ' : 'NO'}</span>
-                </div>
-                {project.guionEscaletaInfo?.contenidoGuion && (
-                  <p className="font-mono text-[10px] text-slate-800 whitespace-pre-line line-clamp-4 leading-tight bg-white p-2 rounded border border-slate-200">
-                    {project.guionEscaletaInfo.contenidoGuion}
-                  </p>
-                )}
-              </div>
+
+              {/* Full Script rendered without line-clamp, styled with industry script formatting */}
+              <ScriptRenderer
+                guionInfo={project.guionEscaletaInfo}
+                personasEnCamara={project.requerimientos?.personasEnCamara}
+                isPrintVersion={true}
+              />
             </div>
 
             {/* 7. RECORDING DATES & FINAL DELIVERY */}
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
                 4. FECHAS DE RODAJE Y ENTREGA FINAL
               </h3>
               <div className="grid grid-cols-2 gap-2 text-[11px]">
-                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                   <span className="font-bold text-[#0052cc] block text-[10px]">Días de Grabación ({fechasRodaje.length}):</span>
-                  <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-0.5 font-semibold">
+                  <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-1 font-semibold">
                     {fechasRodaje.map((fecha, idx) => (
                       <li key={idx}>
                         Día {idx + 1}: <span className="font-mono text-slate-900">{fecha}</span>
@@ -276,13 +290,13 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                     ))}
                   </ul>
                 </div>
-                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 flex flex-col justify-between">
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col justify-between">
                   <div>
                     <span className="font-bold text-[#0052cc] block text-[10px]">Último Día de Rodaje:</span>
                     <span className="font-mono font-bold text-slate-900">{ultimoDiaRodaje}</span>
                   </div>
-                  <div className="pt-1.5 border-t border-slate-200">
-                    <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega Acordada:</span>
+                  <div className="pt-2 border-t border-slate-200">
+                    <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega (+7 días hábiles):</span>
                     <span className="font-mono font-black text-sm text-[#0052cc]">
                       {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal || 'Por definir'}
                     </span>
@@ -293,12 +307,12 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
             {/* 7.5. REFERENCIAS Y MATERIALES DE INSPIRACIÓN (Si existen) */}
             {project.referencias && project.referencias.length > 0 && (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
-                  5. REFERENCIAS VISUALES Y LINKS DE INSPIRACIÓN
+                  5. REFERENCIAS VISUALES Y MATERIALES
                 </h3>
-                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 text-[10px] space-y-1">
-                  {project.referencias.slice(0, 3).map((refItem) => (
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] space-y-1">
+                  {project.referencias.map((refItem) => (
                     <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-1">
                       <div className="truncate pr-2">
                         <span className="font-bold text-slate-900">{refItem.titulo}: </span>
@@ -372,7 +386,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs flex items-center space-x-1.5 border border-slate-700"
             >
               <Printer className="w-4 h-4" />
-              <span>Imprimir / PDF del Navegador</span>
+              <span>Imprimir / PDF</span>
             </button>
             <button
               onClick={handleDownloadPDF}
@@ -380,7 +394,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               className="px-4 py-2 bg-[#0052cc] hover:bg-blue-600 text-white font-black rounded-xl text-xs flex items-center space-x-1.5 shadow-lg"
             >
               <Download className="w-4 h-4" />
-              <span>Descargar PDF (1 Pág)</span>
+              <span>Descargar PDF Oficial</span>
             </button>
             <button
               onClick={onClose}
@@ -394,3 +408,4 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
     </div>
   );
 };
+
