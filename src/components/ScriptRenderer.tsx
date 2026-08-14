@@ -146,19 +146,19 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
   const parsedBlocks = parseScriptContent(rawScript);
 
   return (
-    <div className="space-y-2 text-xs">
+    <div className={`space-y-2 text-xs ${isPrintVersion ? 'space-y-1.5' : ''}`}>
       {/* Guion Meta Badge Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0052cc]/10 border border-[#0052cc]/25 rounded-lg p-2 px-3 text-[11px]">
+      <div className={`flex flex-wrap items-center justify-between gap-2 bg-[#0052cc]/10 border border-[#0052cc]/25 rounded-lg ${isPrintVersion ? 'p-1.5 px-2.5 text-[10px]' : 'p-2 px-3 text-[11px]'}`}>
         <div className="flex items-center space-x-2">
-          <Clapperboard className="w-4 h-4 text-[#0052cc] shrink-0" />
+          <Clapperboard className="w-3.5 h-3.5 text-[#0052cc] shrink-0" />
           <span className="font-black text-[#0052cc] uppercase">
             {guionInfo.tipoGuion || 'Guion de Producción'}
           </span>
         </div>
 
-        <div className="flex items-center space-x-3 text-[10px]">
+        <div className="flex items-center space-x-3 text-[9.5px]">
           {personasEnCamara && (
-            <span className="text-slate-700 font-semibold truncate max-w-[200px]">
+            <span className="text-slate-700 font-semibold truncate max-w-[280px]">
               👤 Talento/Voces: <strong className="text-slate-900">{personasEnCamara}</strong>
             </span>
           )}
@@ -185,7 +185,7 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
         <div className="border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm">
           {/* Script Format Column Header if twocolumn is detected */}
           {parsedBlocks.some((b) => b.type === 'twocolumn') && (
-            <div className="grid grid-cols-2 bg-slate-100 border-b border-slate-300 font-black text-[#0052cc] text-[10px] uppercase tracking-wider py-1.5 px-3">
+            <div className="grid grid-cols-2 bg-slate-100 border-b border-slate-300 font-black text-[#0052cc] text-[9.5px] uppercase tracking-wider py-1 px-2.5">
               <div className="flex items-center space-x-1.5 border-r border-slate-300 pr-2">
                 <Video className="w-3.5 h-3.5 text-[#0052cc]" />
                 <span>VIDEO / IMAGEN / PLANO VISUAL</span>
@@ -203,9 +203,9 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="bg-[#0052cc]/10 border-y border-[#0052cc]/30 px-3 py-1.5 text-[11px] font-black text-[#0052cc] tracking-wide flex items-center space-x-2"
+                    className="bg-[#0052cc]/10 border-y border-[#0052cc]/30 px-2.5 py-1 text-[10px] font-black text-[#0052cc] tracking-wide flex items-center space-x-2"
                   >
-                    <Film className="w-3.5 h-3.5 text-[#0052cc] shrink-0" />
+                    <Film className="w-3 h-3 text-[#0052cc] shrink-0" />
                     <span className="uppercase font-mono">{block.sceneTitle}</span>
                   </div>
                 );
@@ -213,18 +213,18 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
 
               if (block.type === 'twocolumn') {
                 return (
-                  <div key={idx} className="grid grid-cols-2 divide-x divide-slate-200 text-[11px] leading-relaxed">
+                  <div key={idx} className="grid grid-cols-2 divide-x divide-slate-200 text-[10.5px] leading-relaxed">
                     {/* Video Column */}
-                    <div className="p-2.5 bg-white text-slate-800 font-sans space-y-1">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 block sm:hidden">
+                    <div className="p-2 bg-white text-slate-800 font-sans space-y-0.5">
+                      <span className="text-[8.5px] font-bold uppercase tracking-wider text-slate-400 block sm:hidden">
                         VIDEO
                       </span>
                       <p className="whitespace-pre-line">{block.videoText || '—'}</p>
                     </div>
 
                     {/* Audio Column */}
-                    <div className="p-2.5 bg-slate-50/70 text-slate-900 font-sans space-y-1">
-                      <span className="text-[9px] font-bold uppercase tracking-wider text-[#d91424] block sm:hidden">
+                    <div className="p-2 bg-slate-50/70 text-slate-900 font-sans space-y-0.5">
+                      <span className="text-[8.5px] font-bold uppercase tracking-wider text-[#d91424] block sm:hidden">
                         AUDIO
                       </span>
                       <p className="whitespace-pre-line font-medium text-slate-900">
@@ -237,7 +237,7 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
 
               if (block.type === 'bullet') {
                 return (
-                  <div key={idx} className="p-2.5 px-3 bg-white text-slate-900 text-[11px] flex items-start space-x-2 leading-relaxed">
+                  <div key={idx} className="p-2 px-2.5 bg-white text-slate-900 text-[10.5px] flex items-start space-x-2 leading-relaxed">
                     <span className="text-[#0052cc] font-black text-xs mt-0.5">•</span>
                     <span className="font-semibold text-slate-800">{block.text?.replace(/^[•\-\*]\s+/, '')}</span>
                   </div>
@@ -246,7 +246,7 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
 
               // Standard Script Text Block (Screenplay styling)
               return (
-                <div key={idx} className="p-3 bg-white text-slate-900 text-[11px] leading-relaxed">
+                <div key={idx} className="p-2.5 bg-white text-slate-900 text-[10.5px] leading-relaxed">
                   <p className="font-mono text-slate-800 whitespace-pre-line">{block.text}</p>
                 </div>
               );
@@ -256,7 +256,7 @@ export const ScriptRenderer: React.FC<ScriptRendererProps> = ({
       )}
 
       {guionInfo.observaciones && (
-        <div className="p-2 bg-amber-50/80 border border-amber-200 rounded-lg text-[10px] text-amber-900 flex items-start space-x-1.5">
+        <div className="p-1.5 px-2 bg-amber-50/80 border border-amber-200 rounded-lg text-[9.5px] text-amber-900 flex items-start space-x-1.5">
           <span className="font-bold text-amber-800 shrink-0">📌 Indicaciones Técnicas:</span>
           <span>{guionInfo.observaciones}</span>
         </div>

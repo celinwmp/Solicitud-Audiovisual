@@ -51,7 +51,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
       const imgData1 = canvas1.toDataURL('image/png');
       pdf.addImage(imgData1, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
 
-      // Render Page 2 (Guión Audiovisual y Escaleta de Producción)
+      // Render Page 2 and subsequent script pages if needed
       if (page2Ref.current) {
         const canvas2 = await html2canvas(page2Ref.current, {
           scale: 2,
@@ -60,8 +60,30 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           backgroundColor: '#ffffff',
         });
         const imgData2 = canvas2.toDataURL('image/png');
-        pdf.addPage();
-        pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+
+        // Calculate if page 2 height exceeds standard A4 ratio
+        const contentHeightMm = (canvas2.height * pdfWidth) / canvas2.width;
+
+        if (contentHeightMm <= pdfHeight + 2) {
+          // Fits within exactly 1 page
+          pdf.addPage();
+          pdf.addImage(imgData2, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+        } else {
+          // Script is longer than 1 page: paginate cleanly
+          let heightLeft = contentHeightMm;
+          let position = 0;
+
+          pdf.addPage();
+          pdf.addImage(imgData2, 'PNG', 0, position, pdfWidth, contentHeightMm, undefined, 'FAST');
+          heightLeft -= pdfHeight;
+
+          while (heightLeft > 0) {
+            position -= pdfHeight;
+            pdf.addPage();
+            pdf.addImage(imgData2, 'PNG', 0, position, pdfWidth, contentHeightMm, undefined, 'FAST');
+            heightLeft -= pdfHeight;
+          }
+        }
       }
 
       pdf.save(`Brief_${project.folio || 'Proyecto'}_ThomasWagnerMx.pdf`);
@@ -141,11 +163,11 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
             <div
               ref={page1Ref}
-              className="print-area bg-white text-slate-900 p-8 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
+              className="print-area bg-white text-slate-900 p-6 sm:p-7 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
               style={{ boxSizing: 'border-box' }}
             >
               {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}
-              <div className="border-b-2 border-[#d91424] pb-3 flex items-center justify-between">
+              <div className="border-b-2 border-[#d91424] pb-2 flex items-center justify-between">
                 {/* Logo Side */}
                 <div className="flex flex-col">
                   <div className="text-3xl font-black tracking-tight leading-none font-sans">
@@ -162,32 +184,32 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                 </div>
 
                 {/* Red Divider Line */}
-                <div className="w-[2px] h-16 bg-[#d91424] mx-4" />
+                <div className="w-[2px] h-14 bg-[#d91424] mx-4" />
 
                 {/* Producer Info Side */}
                 <div className="text-right text-[11px] leading-snug text-slate-800 font-sans space-y-0.5">
-                  <div className="text-base font-black text-[#0052cc]">Celina Ibarra</div>
-                  <div className="text-xs font-bold text-[#0052cc]">Audiovisual Creative Producer</div>
-                  <div className="text-slate-700 font-medium">✉ ibarra@thomaswagner.mx</div>
-                  <div className="text-slate-600 font-medium text-[10px]">
+                  <div className="text-sm font-black text-[#0052cc]">Celina Ibarra</div>
+                  <div className="text-[11px] font-bold text-[#0052cc]">Audiovisual Creative Producer</div>
+                  <div className="text-slate-700 font-medium text-[10px]">✉ ibarra@thomaswagner.mx</div>
+                  <div className="text-slate-600 font-medium text-[9.5px]">
                     📍 Level Tower B - 2. Floor, Av. Antea 1130, Querétaro, Mx
                   </div>
-                  <div className="text-slate-800 font-bold">📞 +52 442 383 8408</div>
+                  <div className="text-slate-800 font-bold text-[10px]">📞 +52 442 383 8408</div>
                 </div>
               </div>
 
               {/* 2. TITLE & PROJECT META BANNER */}
-              <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-3 flex items-center justify-between text-xs">
+              <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-2.5 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] font-black uppercase text-[#0052cc] tracking-widest block">
+                  <span className="text-[9.5px] font-black uppercase text-[#0052cc] tracking-widest block">
                     BRIEF OFICIAL DE PRODUCCIÓN AUDIOVISUAL
                   </span>
-                  <h1 className="text-base font-black text-slate-900 tracking-tight">
+                  <h1 className="text-sm font-black text-slate-900 tracking-tight">
                     PROYECTO: {project.nombreProyecto || 'Sin título'}
                   </h1>
                 </div>
 
-                <div className="text-right space-y-0.5 text-[11px]">
+                <div className="text-right space-y-0.5 text-[10px]">
                   <div>
                     <span className="text-slate-500 font-semibold">Folio:</span>{' '}
                     <span className="font-mono font-black text-[#0052cc]">{project.folio}</span>
@@ -200,37 +222,37 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               </div>
 
               {/* 3. GENERAL PROJECT INFO */}
-              <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px]">
+              <div className="grid grid-cols-3 gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 text-[10.5px]">
                 <div>
                   <span className="font-bold text-[#0052cc] block">Solicitante:</span>
-                  <span className="font-semibold text-slate-800">{project.solicitante || 'Por definir'}</span>
+                  <span className="font-semibold text-slate-800 truncate block">{project.solicitante || 'Por definir'}</span>
                 </div>
                 <div>
                   <span className="font-bold text-[#0052cc] block">Unidad de Negocio:</span>
-                  <span className="font-semibold text-slate-800">{project.unidadNegocio || 'General'}</span>
+                  <span className="font-semibold text-slate-800 truncate block">{project.unidadNegocio || 'General'}</span>
                 </div>
                 <div>
                   <span className="font-bold text-[#0052cc] block">Productor AV:</span>
-                  <span className="font-semibold text-slate-800">{project.responsableAV || 'Celina Ibarra'}</span>
+                  <span className="font-semibold text-slate-800 truncate block">{project.responsableAV || 'Celina Ibarra'}</span>
                 </div>
               </div>
 
               {/* 4. OBJECTIVES & AUDIENCE */}
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md flex items-center justify-between">
+              <div className="space-y-1">
+                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-0.5 rounded-md flex items-center justify-between">
                   <span>1. OBJETIVO, PÚBLICO Y MENSAJE</span>
-                  <span className="text-[10px] text-blue-100 font-normal">Propósito de la pieza</span>
+                  <span className="text-[9.5px] text-blue-100 font-normal">Propósito de la pieza</span>
                 </h3>
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <span className="font-bold text-[#0052cc] block text-[10px] mb-1">Objetivo del Video:</span>
-                    <p className="text-slate-800 leading-relaxed text-[11px]">
+                <div className="grid grid-cols-2 gap-2 text-[10.5px]">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Objetivo del Video:</span>
+                    <p className="text-slate-800 leading-relaxed text-[10.5px]">
                       {project.objetivoContexto?.objetivo || 'Por definir.'}
                     </p>
                   </div>
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <span className="font-bold text-[#0052cc] block text-[10px] mb-1">Mensaje Principal:</span>
-                    <p className="text-slate-800 leading-relaxed text-[11px]">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Mensaje Principal:</span>
+                    <p className="text-slate-800 leading-relaxed text-[10.5px]">
                       {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
                     </p>
                   </div>
@@ -238,30 +260,30 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               </div>
 
               {/* 5. DELIVERABLES TABLE */}
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+              <div className="space-y-1">
+                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-0.5 rounded-md">
                   2. ENTREGABLES Y FORMATOS ACORDADOS
                 </h3>
-                <table className="w-full text-left text-[11px] border-collapse border border-slate-200">
+                <table className="w-full text-left text-[10.5px] border-collapse border border-slate-200">
                   <thead>
-                    <tr className="bg-slate-100 text-[#0052cc] font-bold border-b border-slate-200">
-                      <th className="p-1.5">Pieza / Nombre</th>
-                      <th className="p-1.5">Tipo</th>
-                      <th className="p-1.5">Duración</th>
-                      <th className="p-1.5">Formato</th>
-                      <th className="p-1.5">Canal</th>
-                      <th className="p-1.5">Subtítulos</th>
+                    <tr className="bg-slate-100 text-[#0052cc] font-bold border-b border-slate-200 text-[10px]">
+                      <th className="p-1">Pieza / Nombre</th>
+                      <th className="p-1">Tipo</th>
+                      <th className="p-1">Duración</th>
+                      <th className="p-1">Formato</th>
+                      <th className="p-1">Canal</th>
+                      <th className="p-1">Subtítulos</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {project.entregables.map((del) => (
                       <tr key={del.id}>
-                        <td className="p-1.5 font-bold text-slate-900">{del.nombre}</td>
-                        <td className="p-1.5 text-slate-700">{del.tipo}</td>
-                        <td className="p-1.5 text-slate-700">{del.duracion}</td>
-                        <td className="p-1.5 font-mono font-bold text-slate-800">{del.relacionAspecto}</td>
-                        <td className="p-1.5 text-slate-700">{del.canal}</td>
-                        <td className="p-1.5 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
+                        <td className="p-1 font-bold text-slate-900">{del.nombre}</td>
+                        <td className="p-1 text-slate-700">{del.tipo}</td>
+                        <td className="p-1 text-slate-700">{del.duracion}</td>
+                        <td className="p-1 font-mono font-bold text-slate-800">{del.relacionAspecto}</td>
+                        <td className="p-1 text-slate-700">{del.canal}</td>
+                        <td className="p-1 text-slate-700">{del.subtitulos ? 'Sí' : 'No'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -269,14 +291,14 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               </div>
 
               {/* 6. RECORDING DATES & FINAL DELIVERY */}
-              <div className="space-y-1.5">
-                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+              <div className="space-y-1">
+                <h3 className="text-[10.5px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-0.5 rounded-md">
                   3. FECHAS DE RODAJE Y ENTREGA FINAL
                 </h3>
-                <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                    <span className="font-bold text-[#0052cc] block text-[10px] mb-0.5">Días de Grabación ({fechasRodaje.length}):</span>
-                    <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-1 font-semibold">
+                <div className="grid grid-cols-2 gap-2 text-[10.5px]">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Días de Grabación ({fechasRodaje.length}):</span>
+                    <ul className="list-disc list-inside text-slate-800 space-y-0.5 mt-0.5 font-semibold text-[10px]">
                       {fechasRodaje.map((fecha, idx) => (
                         <li key={idx}>
                           Día {idx + 1}: <span className="font-mono text-slate-900">{fecha}</span>
@@ -284,14 +306,14 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                       ))}
                     </ul>
                   </div>
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-col justify-between">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col justify-between">
                     <div>
-                      <span className="font-bold text-[#0052cc] block text-[10px]">Último Día de Rodaje:</span>
-                      <span className="font-mono font-bold text-slate-900 text-xs">{ultimoDiaRodaje}</span>
+                      <span className="font-bold text-[#0052cc] block text-[9.5px]">Último Día de Rodaje:</span>
+                      <span className="font-mono font-bold text-slate-900 text-[11px]">{ultimoDiaRodaje}</span>
                     </div>
-                    <div className="pt-2 border-t border-slate-200">
-                      <span className="font-bold text-[#d91424] block text-[10px]">Fecha Final de Entrega (+7 días hábiles):</span>
-                      <span className="font-mono font-black text-sm text-[#0052cc]">
+                    <div className="pt-1.5 border-t border-slate-200">
+                      <span className="font-bold text-[#d91424] block text-[9.5px]">Fecha Final de Entrega (+7 días hábiles):</span>
+                      <span className="font-mono font-black text-xs text-[#0052cc]">
                         {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal || 'Por definir'}
                       </span>
                     </div>
@@ -301,18 +323,18 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
               {/* 7. REFERENCIAS Y MATERIALES (Si existen) */}
               {project.referencias && project.referencias.length > 0 && (
-                <div className="space-y-1.5">
-                  <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                <div className="space-y-1">
+                  <h3 className="text-[10.5px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-0.5 rounded-md">
                     4. REFERENCIAS VISUALES Y MATERIALES
                   </h3>
-                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-[10px] space-y-1">
+                  <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 text-[9.5px] space-y-0.5">
                     {project.referencias.map((refItem) => (
-                      <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-1">
+                      <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-0.5">
                         <div className="truncate pr-2">
                           <span className="font-bold text-slate-900">{refItem.titulo}: </span>
                           <span className="text-slate-600 truncate">{refItem.descripcion || refItem.url}</span>
                         </div>
-                        <span className="font-mono text-[9px] text-[#0052cc] font-bold bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                        <span className="font-mono text-[8.5px] text-[#0052cc] font-bold bg-blue-50 px-1 py-0.2 rounded shrink-0">
                           {refItem.tipo}
                         </span>
                       </div>
@@ -322,9 +344,9 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               )}
 
               {/* SCRIPT ATTACHMENT NOTICE */}
-              <div className="bg-blue-50/80 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between text-[11px]">
+              <div className="bg-blue-50/80 border border-blue-200 rounded-lg p-2 flex items-center justify-between text-[10.5px]">
                 <div className="flex items-center space-x-2">
-                  <Clapperboard className="w-4 h-4 text-[#0052cc]" />
+                  <Clapperboard className="w-3.5 h-3.5 text-[#0052cc]" />
                   <span className="font-bold text-[#0052cc]">
                     Guión y Escaleta Técnica:
                   </span>
@@ -332,24 +354,24 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                     Anexo completo en la <strong className="text-slate-900">Hoja 2</strong> de este reporte oficial.
                   </span>
                 </div>
-                <span className="font-mono font-bold text-xs bg-white text-[#0052cc] px-2 py-0.5 rounded border border-blue-200">
+                <span className="font-mono font-bold text-[10px] bg-white text-[#0052cc] px-1.5 py-0.5 rounded border border-blue-200">
                   Ver Hoja 2 →
                 </span>
               </div>
 
               {/* 8. APPROVAL DECLARATION */}
-              <div className="border-2 border-[#0052cc] rounded-xl p-3 bg-slate-50/80 space-y-1.5 mt-auto">
-                <h4 className="text-[10px] font-black uppercase text-[#0052cc] tracking-wider">
+              <div className="border-2 border-[#0052cc] rounded-xl p-2.5 bg-slate-50/80 space-y-1 mt-auto">
+                <h4 className="text-[9.5px] font-black uppercase text-[#0052cc] tracking-wider">
                   DECLARACIÓN Y APROBACIÓN CONFORME DEL SOLICITANTE
                 </h4>
-                <p className="text-[10px] text-slate-700 italic leading-snug">
+                <p className="text-[9.5px] text-slate-700 italic leading-tight">
                   "Al firmar o confirmar este brief, el solicitante valida los objetivos, entregables, guión y cronograma aquí acordados. Thomas Wagner .Mx tomará como base este alcance para la ejecución."
                 </p>
 
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px]">
+                <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-200 text-[9.5px]">
                   <div>
                     <span className="text-slate-500 block">Solicitante:</span>
-                    <span className="font-bold text-slate-900">{project.solicitante || '_____________'}</span>
+                    <span className="font-bold text-slate-900 truncate block">{project.solicitante || '_____________'}</span>
                   </div>
                   <div>
                     <span className="text-slate-500 block">Estatus Aprobación:</span>
@@ -380,13 +402,13 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
             <div
               ref={page2Ref}
-              className="print-area bg-white text-slate-900 p-8 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-4 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
+              className="print-area bg-white text-slate-900 p-6 sm:p-7 w-[794px] min-h-[1123px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0"
               style={{ boxSizing: 'border-box' }}
             >
               {/* Header Mini Hoja 2 */}
-              <div className="border-b-2 border-[#0052cc] pb-3 flex items-center justify-between">
+              <div className="border-b-2 border-[#0052cc] pb-2 flex items-center justify-between">
                 <div>
-                  <div className="text-xl font-black tracking-tight font-sans">
+                  <div className="text-2xl font-black tracking-tight font-sans">
                     <span className="text-[#0052cc]">Thomas</span>
                     <span className="text-[#0052cc] ml-1">Wagner</span>
                     <span className="text-[#d91424]">.Mx</span>
@@ -398,12 +420,12 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
                 <div className="text-right text-[10px] text-slate-600">
                   <div className="font-bold text-slate-900">{project.nombreProyecto}</div>
-                  <div>Folio: <strong className="font-mono text-[#0052cc]">{project.folio}</strong> | Hoja 2 de 2</div>
+                  <div>Folio: <strong className="font-mono text-[#0052cc]">{project.folio}</strong> | Anexo Guión</div>
                 </div>
               </div>
 
               {/* Script Title Banner */}
-              <div className="bg-[#0052cc] text-white p-2.5 px-3 rounded-lg flex items-center justify-between">
+              <div className="bg-[#0052cc] text-white p-2 px-3 rounded-lg flex items-center justify-between">
                 <div className="flex items-center space-x-2">
                   <Clapperboard className="w-4 h-4 text-white" />
                   <span className="font-black text-xs uppercase tracking-wider">
@@ -415,8 +437,8 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                 </span>
               </div>
 
-              {/* Full Script Body */}
-              <div className="flex-1 overflow-hidden">
+              {/* Full Script Body - Expanding to take full page space */}
+              <div className="flex-1">
                 <ScriptRenderer
                   guionInfo={project.guionEscaletaInfo}
                   personasEnCamara={project.requerimientos?.personasEnCamara}
@@ -425,7 +447,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
               </div>
 
               {/* Guion Footer Signatures / Validation */}
-              <div className="border-t border-slate-200 pt-3 flex items-center justify-between text-[10px] text-slate-600">
+              <div className="border-t border-slate-200 pt-2 flex items-center justify-between text-[9.5px] text-slate-600 mt-auto">
                 <div>
                   <span>Proyecto: <strong>{project.nombreProyecto}</strong></span>
                   <span className="mx-2">•</span>
