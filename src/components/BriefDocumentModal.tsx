@@ -125,12 +125,12 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
         </div>
 
         {/* Scrollable Container with standard 2-page document canvas */}
-        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex flex-col items-center space-y-6">
+        <div className="p-4 sm:p-6 overflow-y-auto bg-slate-900/60 flex flex-col items-center space-y-6 print-container">
           
           {/* ======================================================== */}
           {/* HOJA 1: BRIEF OPERATIVO, OBJETIVOS, ENTREGABLES Y FECHAS */}
           {/* ======================================================== */}
-          <div className="w-full max-w-[794px] flex flex-col items-center">
+          <div className="w-full max-w-[794px] flex flex-col items-center print-page-wrapper">
             <div className="w-full flex items-center justify-between px-2 mb-1.5 text-xs text-slate-400 font-semibold no-print">
               <span className="flex items-center space-x-1">
                 <FileText className="w-3.5 h-3.5 text-[#0052cc]" />
@@ -369,7 +369,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
           {/* ======================================================== */}
           {/* HOJA 2: GUIÓN AUDIOVISUAL, ESCALETA Y DIÁLOGOS TÉCNICOS  */}
           {/* ======================================================== */}
-          <div className="w-full max-w-[794px] flex flex-col items-center">
+          <div className="w-full max-w-[794px] flex flex-col items-center print-page-wrapper">
             <div className="w-full flex items-center justify-between px-2 mb-1.5 text-xs text-slate-400 font-semibold no-print">
               <span className="flex items-center space-x-1">
                 <Clapperboard className="w-3.5 h-3.5 text-[#0052cc]" />
