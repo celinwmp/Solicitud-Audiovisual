@@ -32,33 +32,69 @@
 
 /* Print Styles for Exporting Brief PDF */
 @media print {
-  body {
+  html, body {
     background: white !important;
     color: black !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
   }
 
-  /* Hide UI elements on print */
-  header, nav, button, .no-print {
+  /* Hide entire application shell and only show the modal's printable document pages */
+  body > #root > div > header,
+  body > #root > div > main,
+  header,
+  nav,
+  button,
+  .no-print {
     display: none !important;
+  }
+
+  /* Remove modal backdrops and fixed scrolling wrappers on print */
+  .fixed.inset-0 {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .bg-\[\#0f172a\] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    max-height: none !important;
   }
 
   .print-area {
     position: relative !important;
-    left: auto !important;
-    top: auto !important;
     width: 100% !important;
-    margin: 0 !important;
-    padding: 24px !important;
+    max-width: 100% !important;
+    min-height: auto !important;
+    max-height: none !important;
+    height: auto !important;
+    margin: 0 0 20px 0 !important;
+    padding: 20px !important;
     box-shadow: none !important;
-    border: none !important;
+    border: 1px solid #e2e8f0 !important;
     background: white !important;
     color: black !important;
-    page-break-after: always;
-    break-after: page;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .print-area:first-of-type {
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  .print-area:last-of-type {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
 
   @page {
-    margin: 1.2cm;
+    margin: 1cm;
     size: A4 portrait;
   }
 }
