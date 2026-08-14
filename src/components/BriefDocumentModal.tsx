@@ -163,7 +163,7 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
 
             <div
               ref={page1Ref}
-              className="print-area bg-white text-slate-900 p-6 sm:p-7 w-[794px] h-[1123px] min-h-[1123px] max-h-[1123px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0 overflow-hidden"
+              className="print-area bg-white text-slate-900 p-6 sm:p-7 w-[794px] min-h-[1050px] shadow-2xl space-y-3 font-sans border border-slate-200 text-xs leading-normal flex flex-col justify-between shrink-0"
               style={{ boxSizing: 'border-box' }}
             >
               {/* 1. BRAND HEADER MATCHING THOMAS WAGNER .MX IMAGE */}

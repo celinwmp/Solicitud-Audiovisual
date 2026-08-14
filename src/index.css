@@ -38,6 +38,8 @@
     margin: 0 !important;
     padding: 0 !important;
     height: auto !important;
+    width: 100% !important;
+    font-size: 11pt !important;
   }
 
   /* Completely hide all interactive app elements, header, nav, dashboard, editor, backgrounds */
@@ -76,6 +78,8 @@
     padding: 0 !important;
     margin: 0 !important;
     display: block !important;
+    gap: 0 !important;
+    space-y: 0 !important;
   }
 
   .print-page-wrapper {
@@ -83,14 +87,14 @@
     max-width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    display: block !important;
   }
 
+  /* Allow natural flow: if Page 1 fits, it moves to Page 2 gracefully; do not force orphan gaps */
   .print-page-wrapper:first-of-type {
-    page-break-after: always !important;
-    break-after: page !important;
-    margin-bottom: 0 !important;
+    page-break-after: auto !important;
+    break-after: auto !important;
+    margin-bottom: 24px !important;
   }
 
   .print-page-wrapper:last-of-type {
@@ -106,18 +110,24 @@
     min-height: auto !important;
     max-height: none !important;
     height: auto !important;
-    margin: 0 !important;
-    padding: 24px !important;
+    margin: 0 0 16px 0 !important;
+    padding: 16px !important;
     box-shadow: none !important;
-    border: none !important;
+    border: 1px solid #cbd5e1 !important;
     background: white !important;
     color: black !important;
+    page-break-inside: auto !important;
+    break-inside: auto !important;
+  }
+
+  /* Keep inner structural units cohesive so individual blocks don't get split awkwardly */
+  table, tr, .rounded-xl, .rounded-lg, .border-2 {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
   @page {
-    margin: 1cm;
+    margin: 0.8cm 1cm;
     size: A4 portrait;
   }
 }
