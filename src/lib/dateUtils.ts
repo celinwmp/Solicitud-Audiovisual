@@ -34,14 +34,15 @@ export function addDays(dateStr: string, days: number): string {
  * Generate automatically calculated recommended dates according to Thomas Wagner AV agency logic:
  * - Brief enviado/solicitud: hoy (0 días)
  * - Preproducción: 2 días hábiles tras brief
- * - Grabación inicio: tras preproducción
- * - Grabación término: según número de días de rodaje (por defecto 1 día)
- * - Entrega final / Primer Corte: EXACTAMENTE 7 DÍAS HÁBILES después del ÚLTIMO día de grabación.
+ * - Grabación inicio: tras preproducción (o fecha asignada)
+ * - Grabación término: según último día de rodaje seleccionado (o número de días de rodaje)
+ * - Entrega final: EXACTAMENTE 7 DÍAS HÁBILES después del ÚLTIMO día de grabación.
  */
 export function calculateSuggestedSchedule(
   fechaSolicitudInput?: string,
   fechaInicioGrabacionInput?: string,
-  diasGrabacion: number = 1
+  diasGrabacion: number = 1,
+  fechaFinGrabacionInput?: string
 ) {
   const hoyStr = new Date().toISOString().split('T')[0];
   const fechaSolicitud = fechaSolicitudInput || hoyStr;
@@ -53,14 +54,18 @@ export function calculateSuggestedSchedule(
   // Inicio de Grabación (si no se proporciona, inicia al terminar preprod)
   const fechaInicioGrabacion = fechaInicioGrabacionInput || addBusinessDays(fechaFinPreprod, 1);
   
-  // Último día de grabación (si dura 1 día, es la misma fecha; si dura N días, sumamos N-1 días)
-  const fechaFinGrabacion = addDays(fechaInicioGrabacion, Math.max(0, diasGrabacion - 1));
+  // Último día de grabación:
+  // Si se proporciona fechaFinGrabacionInput (ej. cuando hay múltiples días de rodaje), se toma esa fecha exacta.
+  // De lo contrario, se calcula sumando (diasGrabacion - 1) días calendario.
+  const fechaFinGrabacion =
+    fechaFinGrabacionInput ||
+    (diasGrabacion > 1 ? addDays(fechaInicioGrabacion, diasGrabacion - 1) : fechaInicioGrabacion);
 
   // REGLA CLAVE THOMAS WAGNER:
-  // A partir del ÚLTIMO día de grabación, se cuentan 7 DÍAS HÁBILES para realizar la entrega final
+  // A partir del ÚLTIMO día de grabación (sea 1 día o varios), se cuentan exactamente 7 DÍAS HÁBILES para la entrega final
   const fechaPrimerCorte = addBusinessDays(fechaFinGrabacion, 3); // Corte borrador a los 3 días hábiles
   const fechaRevisionSolicitante = addBusinessDays(fechaPrimerCorte, 2); // 2 días para revisión cliente
-  const fechaEntregaFinal = addBusinessDays(fechaFinGrabacion, 7); // 7 DÍAS HÁBILES EXACTOS desde último día de rodaje
+  const fechaEntregaFinal = addBusinessDays(fechaFinGrabacion, 7); // 7 DÍAS HÁBILES EXACTOS desde el último día de rodaje
 
   const etapas = [
     {
@@ -75,7 +80,7 @@ export function calculateSuggestedSchedule(
       fechaInicio: fechaInicioGrabacion,
       fechaTermino: fechaFinGrabacion,
       diasEstimados: diasGrabacion,
-      observaciones: `Rodaje programado en locación (${diasGrabacion} día${diasGrabacion > 1 ? 's' : ''}).`,
+      observaciones: `Rodaje programado en locación (${diasGrabacion} día${diasGrabacion > 1 ? 's' : ''} de grabación).`,
     },
     {
       etapa: 'EDICIÓN' as const,

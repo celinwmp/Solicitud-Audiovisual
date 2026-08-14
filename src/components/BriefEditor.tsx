@@ -12,6 +12,10 @@ import {
   Copy,
   Clock,
   Sparkles,
+  Link as LinkIcon,
+  Image as ImageIcon,
+  ExternalLink,
+  Camera,
 } from 'lucide-react';
 import {
   Project,
@@ -21,6 +25,8 @@ import {
   MissingQuestion,
   ProductionStage,
   StageName,
+  ReferenceItem,
+  UNIDADES_NEGOCIO,
 } from '../types';
 import { calculateSuggestedSchedule } from '../lib/dateUtils';
 
@@ -167,9 +173,12 @@ Thomas Wagner .Mx • Producción Audiovisual`;
     const lastDate = fechasRodajeActuales[fechasRodajeActuales.length - 1];
     let nextDate = new Date().toISOString().split('T')[0];
     if (lastDate) {
-      const d = new Date(lastDate);
+      const d = new Date(lastDate + 'T00:00:00');
       d.setDate(d.getDate() + 1);
-      nextDate = d.toISOString().split('T')[0];
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dayStr = String(d.getDate()).padStart(2, '0');
+      nextDate = `${y}-${m}-${dayStr}`;
     }
     const newList = [...fechasRodajeActuales, nextDate];
     updateRecordingDaysList(newList);
@@ -188,14 +197,17 @@ Thomas Wagner .Mx • Producción Audiovisual`;
   };
 
   const updateRecordingDaysList = (fechas: string[]) => {
-    // Sort dates
-    const sorted = [...fechas].sort();
+    // Sort dates chronologically
+    const sorted = [...fechas].filter(Boolean).sort();
+    if (sorted.length === 0) {
+      sorted.push(new Date().toISOString().split('T')[0]);
+    }
     const primerDia = sorted[0];
     const ultimoDia = sorted[sorted.length - 1];
     const numDias = sorted.length;
 
-    // Recalculate stages automatically based on LAST recording day
-    const schedule = calculateSuggestedSchedule(project.fechaSolicitud, primerDia, numDias);
+    // Recalculate schedule where delivery date is exactly 7 business days after the LAST recording day
+    const schedule = calculateSuggestedSchedule(project.fechaSolicitud, primerDia, numDias, ultimoDia);
 
     onUpdateProject({
       ...project,
@@ -286,6 +298,32 @@ Thomas Wagner .Mx • Producción Audiovisual`;
         etapas,
       },
     });
+  };
+
+  // Reference Handlers
+  const handleAddReference = () => {
+    const newRef: ReferenceItem = {
+      id: `ref-${Date.now()}`,
+      titulo: 'Ejemplo / Inspiración',
+      url: '',
+      tipo: 'Imagen',
+      descripcion: '',
+    };
+    onUpdateProject({
+      ...project,
+      referencias: [...(project.referencias || []), newRef],
+    });
+  };
+
+  const handleUpdateReference = (index: number, updatedRef: ReferenceItem) => {
+    const list = [...(project.referencias || [])];
+    list[index] = updatedRef;
+    onUpdateProject({ ...project, referencias: list });
+  };
+
+  const handleDeleteReference = (index: number) => {
+    const list = (project.referencias || []).filter((_, i) => i !== index);
+    onUpdateProject({ ...project, referencias: list });
   };
 
   return (
@@ -429,9 +467,10 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                   <label className="block text-slate-700 font-bold mb-1">Folio del Proyecto</label>
                   <input
                     type="text"
-                    disabled
                     value={project.folio}
-                    className="w-full bg-slate-200 text-[#d91424] font-mono font-black border border-slate-300 rounded-lg p-2.5 text-xs"
+                    onChange={(e) => onUpdateProject({ ...project, folio: e.target.value })}
+                    placeholder="ej. PAV-20260811-001"
+                    className="w-full bg-white text-[#d91424] font-mono font-black border border-slate-300 rounded-lg p-2.5 text-xs focus:ring-2 focus:ring-[#0052cc] focus:border-[#0052cc]"
                   />
                 </div>
 
@@ -467,14 +506,18 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                 </div>
 
                 <div>
-                  <label className="block text-slate-700 font-bold mb-1">Unidad de Negocio / Área</label>
-                  <input
-                    type="text"
-                    value={project.unidadNegocio}
+                  <label className="block text-slate-700 font-bold mb-1">Unidad de Negocio</label>
+                  <select
+                    value={project.unidadNegocio || UNIDADES_NEGOCIO[0]}
                     onChange={(e) => onUpdateProject({ ...project, unidadNegocio: e.target.value })}
-                    placeholder="ej. Comercial, RH, Dirección"
-                    className={inputClass}
-                  />
+                    className={selectClass}
+                  >
+                    {UNIDADES_NEGOCIO.map((unidad) => (
+                      <option key={unidad} value={unidad}>
+                        {unidad}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -486,6 +529,91 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                     placeholder="Celina Ibarra"
                     className={inputClass}
                   />
+                </div>
+
+                {/* Miniatura / Cover Image Editor */}
+                <div className="sm:col-span-2 pt-2 border-t border-slate-200">
+                  <label className="block text-slate-700 font-bold mb-1">Miniatura / Imagen de Portada del Proyecto</label>
+                  <div className="flex flex-col sm:flex-row items-center gap-3">
+                    {project.miniaturaUrl ? (
+                      <img
+                        src={project.miniaturaUrl}
+                        alt="Miniatura"
+                        className="w-20 h-14 rounded-lg object-cover border border-slate-300 shadow-sm shrink-0 bg-slate-200"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-20 h-14 rounded-lg bg-slate-200 flex items-center justify-center text-slate-400 shrink-0">
+                        <Camera className="w-6 h-6" />
+                      </div>
+                    )}
+                    <div className="flex-1 w-full space-y-1.5">
+                      <input
+                        type="url"
+                        value={project.miniaturaUrl || ''}
+                        onChange={(e) => onUpdateProject({ ...project, miniaturaUrl: e.target.value })}
+                        placeholder="URL de imagen (https://images.unsplash.com/...)"
+                        className={inputClass}
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="text-slate-500 font-bold">Imágenes Rápidas:</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateProject({
+                              ...project,
+                              miniaturaUrl:
+                                'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=800&q=80',
+                            })
+                          }
+                          className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 rounded text-slate-800 font-bold"
+                        >
+                          🎬 Rodaje
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateProject({
+                              ...project,
+                              miniaturaUrl:
+                                'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=800&q=80',
+                            })
+                          }
+                          className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 rounded text-slate-800 font-bold"
+                        >
+                          🏢 Corporativo
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateProject({
+                              ...project,
+                              miniaturaUrl:
+                                'https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=800&q=80',
+                            })
+                          }
+                          className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 rounded text-slate-800 font-bold"
+                        >
+                          🏭 Industrial
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateProject({
+                              ...project,
+                              miniaturaUrl:
+                                'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?auto=format&fit=crop&w=800&q=80',
+                            })
+                          }
+                          className="px-2 py-0.5 bg-slate-200 hover:bg-slate-300 rounded text-slate-800 font-bold"
+                        >
+                          🎥 Cámara
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -623,6 +751,31 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                           placeholder="ej. 2 minutos"
                           className={inputClass}
                         />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200">
+                      <div className="sm:col-span-2">
+                        <label className="block text-slate-700 font-bold mb-1">Canal / Medio de Difusión</label>
+                        <input
+                          type="text"
+                          value={del.canal || ''}
+                          onChange={(e) => handleUpdateDeliverable(idx, { ...del, canal: e.target.value })}
+                          placeholder="ej. YouTube, LinkedIn, Evento Plenaria, Pantallas Internas, Instagram Reels"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      <div className="flex items-center pt-5 sm:pt-6">
+                        <label className="flex items-center space-x-2 cursor-pointer font-bold text-slate-800">
+                          <input
+                            type="checkbox"
+                            checked={del.subtitulos}
+                            onChange={(e) => handleUpdateDeliverable(idx, { ...del, subtitulos: e.target.checked })}
+                            className="rounded text-[#0052cc] focus:ring-[#0052cc] w-4 h-4 cursor-pointer"
+                          />
+                          <span>Requiere Subtítulos</span>
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -763,21 +916,28 @@ Thomas Wagner .Mx • Producción Audiovisual`;
               </div>
 
               {/* Explanatory callout for automatically assigned stages */}
-              <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-slate-800 space-y-1">
+              <div className="mb-4 p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-slate-800 space-y-1.5 shadow-sm">
                 <div className="flex items-center space-x-2 text-[#0052cc] font-bold">
                   <Info className="w-4 h-4 text-[#0052cc] shrink-0" />
-                  <span>💡 ¿Cómo se calculan las fechas de entrega y etapas?</span>
+                  <span>💡 Regla de Fecha Final de Entrega (7 Días Hábiles)</span>
                 </div>
                 <p className="text-slate-700 leading-relaxed text-[11px]">
-                  El sistema toma automáticamente tu <strong>Último Día de Grabación</strong> como punto de partida y asigna <strong>7 días hábiles</strong> para la entrega final. Las fechas de Preproducción, Grabación, Edición y Revisión se ajustan en automático:
+                  Si agregas <strong>uno o más días de rodaje</strong>, el sistema toma automáticamente la <strong>última fecha de grabación programada</strong> como referencia y calcula la fecha de entrega final <strong>exactamente 7 días hábiles después</strong>, ajustando las etapas intermedias de Edición, Revisión y Ajustes.
                 </p>
               </div>
 
               {/* RECORDING DAYS DYNAMIC LIST */}
               <div className="space-y-2 mb-6 bg-white p-4 rounded-xl border border-slate-300 shadow-sm">
-                <span className="font-bold text-slate-800 text-xs block mb-2">
-                  Días de Grabación Programados ({fechasRodajeActuales.length} día/s):
-                </span>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-slate-800 text-xs">
+                    Días de Grabación Programados ({fechasRodajeActuales.length} día{fechasRodajeActuales.length > 1 ? 's' : ''}):
+                  </span>
+                  {fechasRodajeActuales.length > 1 && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-[#0052cc] rounded-full border border-blue-200">
+                      Rodaje Multi-día
+                    </span>
+                  )}
+                </div>
                 {fechasRodajeActuales.map((fecha, idx) => (
                   <div key={idx} className="flex items-center space-x-3 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                     <span className="font-bold text-[#0052cc] text-xs w-20 shrink-0">
@@ -812,7 +972,9 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[#d91424] font-bold block text-[10px]">Fecha Final de Entrega Acordada:</span>
+                    <span className="text-[#d91424] font-bold block text-[10px]">
+                      Fecha Final de Entrega (+7 días hábiles):
+                    </span>
                     <span className="font-mono font-black text-base text-[#0052cc]">
                       {project.planeacionFechas?.fechaFinalAcordada || project.planeacionFechas?.fechaEntregaFinal}
                     </span>
@@ -945,6 +1107,142 @@ Thomas Wagner .Mx • Producción Audiovisual`;
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* 7. REFERENCIAS VISUALES E INSPIRACIÓN */}
+            <div className="p-6 bg-slate-50">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-sm font-black text-[#0052cc] uppercase tracking-wider flex items-center space-x-2">
+                    <span className="w-6 h-6 rounded-md bg-[#0052cc] text-white flex items-center justify-center text-xs font-black">
+                      7
+                    </span>
+                    <span>Referencias Visuales, Links e Imágenes de Inspiración</span>
+                  </h2>
+                  <p className="text-xs text-slate-600 font-medium mt-0.5">
+                    Adjunta enlaces, videos o imágenes para que la productora comprenda exactamente la expectativa visual.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddReference}
+                  className="flex items-center space-x-1 text-xs font-bold text-white bg-[#0052cc] hover:bg-blue-600 px-3 py-1.5 rounded-lg shadow transition-colors shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Agregar Referencia</span>
+                </button>
+              </div>
+
+              {(!project.referencias || project.referencias.length === 0) ? (
+                <div className="p-6 border-2 border-dashed border-slate-300 rounded-xl text-center text-xs text-slate-500 space-y-2">
+                  <p>Aún no se han añadido referencias visuales o imágenes de inspiración.</p>
+                  <button
+                    type="button"
+                    onClick={handleAddReference}
+                    className="px-3 py-1.5 bg-[#0052cc] text-white font-bold rounded-lg text-xs hover:bg-blue-600 transition-colors inline-flex items-center space-x-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Agregar Primera Referencia</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {project.referencias.map((refItem, idx) => (
+                    <div key={refItem.id} className="p-4 bg-white rounded-xl border border-slate-300 shadow-sm space-y-3 text-xs">
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <span className="font-black text-[#0052cc] uppercase tracking-wider">
+                          Referencia / Inspiración #{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReference(idx)}
+                          className="text-slate-400 hover:text-red-600 p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1">Título / Concepto</label>
+                          <input
+                            type="text"
+                            value={refItem.titulo}
+                            onChange={(e) => handleUpdateReference(idx, { ...refItem, titulo: e.target.value })}
+                            placeholder="ej. Estilo de Iluminación o Video de Ejemplo"
+                            className={inputClass}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1">Tipo de Material</label>
+                          <select
+                            value={refItem.tipo}
+                            onChange={(e) => handleUpdateReference(idx, { ...refItem, tipo: e.target.value })}
+                            className={selectClass}
+                          >
+                            <option value="Imagen">Imagen / Moodboard</option>
+                            <option value="Enlace">Enlace Web / Link</option>
+                            <option value="Video">Video de Referencia (YouTube / Vimeo)</option>
+                            <option value="Documento">Documento / Guía</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="block text-slate-700 font-bold mb-1">URL / Enlace o Imagen</label>
+                          <input
+                            type="url"
+                            value={refItem.url}
+                            onChange={(e) => handleUpdateReference(idx, { ...refItem, url: e.target.value })}
+                            placeholder="https://..."
+                            className={inputClass}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-700 font-bold mb-1">Notas / Expectativa del Cliente</label>
+                        <input
+                          type="text"
+                          value={refItem.descripcion || ''}
+                          onChange={(e) => handleUpdateReference(idx, { ...refItem, descripcion: e.target.value })}
+                          placeholder="¿Qué le gusta al cliente de este ejemplo? (ritmo, colores, estilo de encuadre...)"
+                          className={inputClass}
+                        />
+                      </div>
+
+                      {refItem.url && (
+                        <div className="pt-2 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                          {refItem.tipo === 'Imagen' ? (
+                            <div className="flex items-center space-x-3">
+                              <img
+                                src={refItem.url}
+                                alt={refItem.titulo}
+                                className="h-16 w-24 object-cover rounded-lg border border-slate-300 shadow-sm bg-slate-100"
+                                onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                              />
+                              <span className="text-[11px] text-slate-600 font-semibold">Vista previa de imagen</span>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] font-mono text-slate-600 truncate max-w-md">{refItem.url}</span>
+                          )}
+
+                          <a
+                            href={refItem.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-[#0052cc] font-bold rounded-lg text-xs flex items-center space-x-1 border border-slate-300 transition-colors shrink-0"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Abrir Enlace Externo</span>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 

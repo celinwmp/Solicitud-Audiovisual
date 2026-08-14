@@ -12,6 +12,20 @@ export type ProjectStatus =
   | 'AJUSTES'
   | 'ENTREGADO';
 
+export const UNIDADES_NEGOCIO = [
+  'WMP Mexico Advisors',
+  'WMP Tax Accounting and Audit',
+  'WMP Digital',
+  'WMP Legal',
+  'The WMP Club',
+  'Acensblue',
+  'Centro Alemán Querétaro',
+  'Thomas Wagner Mx',
+  'Cónsul Honorario de Alemania',
+] as const;
+
+export type UnidadNegocio = (typeof UNIDADES_NEGOCIO)[number];
+
 export type InfoConfidence = 'CONFIRMADO' | 'INFERIDO' | 'PENDIENTE';
 
 export interface Deliverable {
@@ -114,6 +128,14 @@ export interface ApprovalDetails {
   cambiosSolicitados?: string;
 }
 
+export interface ReferenceItem {
+  id: string;
+  titulo: string;
+  url: string;
+  tipo: 'Enlace' | 'Imagen' | 'Video' | 'Documento' | string;
+  descripcion?: string;
+}
+
 export interface Project {
   id: string;
   folio: string;
@@ -124,6 +146,8 @@ export interface Project {
   responsableAV: string;
   estado: ProjectStatus;
   notasReunion: string;
+  miniaturaUrl?: string;
+  referencias?: ReferenceItem[];
   
   objetivoContexto: {
     objetivo: string;
@@ -156,7 +180,6 @@ export interface Project {
   semaforo: TrafficLight;
   aprobacion: ApprovalDetails;
   clasificacionesInfo: Record<string, InfoConfidence>;
-  miniaturaUrl?: string;
 
   createdAt: string;
   updatedAt: string;

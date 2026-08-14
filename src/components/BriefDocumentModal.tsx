@@ -150,11 +150,11 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
             {/* 2. TITLE & PROJECT META BANNER */}
             <div className="bg-[#0052cc]/5 border border-[#0052cc]/20 rounded-xl p-3 flex items-center justify-between text-xs">
               <div>
-                <span className="text-[10px] font-black uppercase text-[#d91424] tracking-widest block">
-                  PRODUCCIÓN AUDIOVISUAL CORPORATIVA
+                <span className="text-[10px] font-black uppercase text-[#0052cc] tracking-widest block">
+                  BRIEF OFICIAL DE PRODUCCIÓN AUDIOVISUAL
                 </span>
                 <h1 className="text-base font-black text-slate-900 tracking-tight">
-                  BRIEF DE PROYECTO: {project.nombreProyecto || 'Sin título'}
+                  PROYECTO: {project.nombreProyecto || 'Sin título'}
                 </h1>
               </div>
 
@@ -290,6 +290,28 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* 7.5. REFERENCIAS Y MATERIALES DE INSPIRACIÓN (Si existen) */}
+            {project.referencias && project.referencias.length > 0 && (
+              <div className="space-y-1">
+                <h3 className="text-[11px] font-black uppercase tracking-wider text-white bg-[#0052cc] px-2.5 py-1 rounded-md">
+                  5. REFERENCIAS VISUALES Y LINKS DE INSPIRACIÓN
+                </h3>
+                <div className="bg-slate-50 p-2 rounded-lg border border-slate-200 text-[10px] space-y-1">
+                  {project.referencias.slice(0, 3).map((refItem) => (
+                    <div key={refItem.id} className="flex items-center justify-between border-b border-slate-200 last:border-b-0 pb-1">
+                      <div className="truncate pr-2">
+                        <span className="font-bold text-slate-900">{refItem.titulo}: </span>
+                        <span className="text-slate-600 truncate">{refItem.descripcion || refItem.url}</span>
+                      </div>
+                      <span className="font-mono text-[9px] text-[#0052cc] font-bold bg-blue-50 px-1.5 py-0.5 rounded shrink-0">
+                        {refItem.tipo}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* 8. PENDING ITEMS & APPROVAL DECLARATION */}
             <div className="border-2 border-[#0052cc] rounded-xl p-3 bg-slate-50/80 space-y-2 mt-auto">

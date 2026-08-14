@@ -21,7 +21,7 @@ import {
   X,
   Upload,
 } from 'lucide-react';
-import { Project, ProjectStatus } from '../types';
+import { Project, ProjectStatus, UNIDADES_NEGOCIO } from '../types';
 
 interface DashboardProps {
   projects: Project[];
@@ -52,6 +52,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('TODOS');
+  const [selectedUnit, setSelectedUnit] = useState<string>('TODOS');
   const [editingImageProject, setEditingImageProject] = useState<Project | null>(null);
   const [customImageUrl, setCustomImageUrl] = useState('');
 
@@ -80,9 +81,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
         p.unidadNegocio.toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchesStatus = selectedStatus === 'TODOS' || p.estado === selectedStatus;
-      return matchesSearch && matchesStatus;
+      const matchesUnit = selectedUnit === 'TODOS' || p.unidadNegocio === selectedUnit;
+      return matchesSearch && matchesStatus && matchesUnit;
     });
-  }, [projects, searchTerm, selectedStatus]);
+  }, [projects, searchTerm, selectedStatus, selectedUnit]);
 
   const getStatusBadge = (status: ProjectStatus) => {
     const styles: Record<ProjectStatus, { bg: string; text: string; border: string }> = {
@@ -221,25 +223,43 @@ export const Dashboard: React.FC<DashboardProps> = ({
           />
         </div>
 
-        {/* Filter Dropdown */}
-        <div className="flex items-center space-x-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-blue-400 shrink-0" />
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-full sm:w-auto px-4 py-2.5 bg-[#0f172a] border border-slate-700 rounded-xl text-sm font-bold text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
-          >
-            <option value="TODOS">Todos los estados</option>
-            <option value="BORRADOR">Borrador</option>
-            <option value="INFORMACIÓN INCOMPLETA">Información Incompleta</option>
-            <option value="PENDIENTE DE APROBACIÓN">Pendiente de Aprobación</option>
-            <option value="APROBADO">Aprobado</option>
-            <option value="PREPRODUCCIÓN">Preproducción</option>
-            <option value="GRABACIÓN">Grabación</option>
-            <option value="EDICIÓN">Edición</option>
-            <option value="REVISIÓN">Revisión</option>
-            <option value="ENTREGADO">Entregado</option>
-          </select>
+        {/* Filter Dropdowns */}
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div className="flex items-center space-x-1.5 w-full sm:w-auto">
+            <Filter className="w-4 h-4 text-blue-400 shrink-0" />
+            <select
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-[#0f172a] border border-slate-700 rounded-xl text-xs font-bold text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+            >
+              <option value="TODOS">Todos los estados</option>
+              <option value="BORRADOR">Borrador</option>
+              <option value="INFORMACIÓN INCOMPLETA">Información Incompleta</option>
+              <option value="PENDIENTE DE APROBACIÓN">Pendiente de Aprobación</option>
+              <option value="APROBADO">Aprobado</option>
+              <option value="PREPRODUCCIÓN">Preproducción</option>
+              <option value="GRABACIÓN">Grabación</option>
+              <option value="EDICIÓN">Edición</option>
+              <option value="REVISIÓN">Revisión</option>
+              <option value="ENTREGADO">Entregado</option>
+            </select>
+          </div>
+
+          <div className="flex items-center space-x-1.5 w-full sm:w-auto">
+            <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+            <select
+              value={selectedUnit}
+              onChange={(e) => setSelectedUnit(e.target.value)}
+              className="w-full sm:w-auto px-3.5 py-2.5 bg-[#0f172a] border border-slate-700 rounded-xl text-xs font-bold text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+            >
+              <option value="TODOS">Todas las unidades</option>
+              {UNIDADES_NEGOCIO.map((unit) => (
+                <option key={unit} value={unit}>
+                  {unit}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 

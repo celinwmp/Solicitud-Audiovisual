@@ -1,5 +1,6 @@
-import { Project } from '../types';
+import { Project, UNIDADES_NEGOCIO } from '../types';
 import { INITIAL_MOCK_PROJECTS } from '../data/mockProjects';
+import { calculateSuggestedSchedule } from './dateUtils';
 import {
   db,
   PROJECTS_COLLECTION,
@@ -101,21 +102,44 @@ export function subscribeToProjectsFirestore(
 }
 
 export function generateFolio(existingProjects: Project[]): string {
-  const currentYear = new Date().getFullYear();
-  const count = existingProjects.length + 1;
-  const numStr = count.toString().padStart(3, '0');
-  return `AV-${currentYear}-${numStr}`;
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const dateStr = `${year}${month}${day}`;
+
+  if (!existingProjects || existingProjects.length === 0) {
+    return `PAV-${dateStr}-001`;
+  }
+
+  let maxNum = 0;
+  existingProjects.forEach((p) => {
+    if (!p.folio) return;
+    const matches = p.folio.match(/\d+/g);
+    if (matches && matches.length > 0) {
+      const lastNumberStr = matches[matches.length - 1];
+      const val = parseInt(lastNumberStr, 10);
+      if (!isNaN(val) && val < 10000) {
+        if (val > maxNum) maxNum = val;
+      }
+    }
+  });
+
+  const nextNum = maxNum + 1;
+  const numStr = nextNum.toString().padStart(3, '0');
+  return `PAV-${dateStr}-${numStr}`;
 }
 
 export function createNewProject(folio: string): Project {
   const today = new Date().toISOString().split('T')[0];
+  const initialSchedule = calculateSuggestedSchedule(today, undefined, 1);
   return {
     id: `proj-${Date.now()}`,
     folio,
     nombreProyecto: 'Nuevo Proyecto de Video',
     fechaSolicitud: today,
     solicitante: '',
-    unidadNegocio: 'Comercial',
+    unidadNegocio: UNIDADES_NEGOCIO[0],
     responsableAV: 'Por asignar',
     estado: 'BORRADOR',
     notasReunion: '',
@@ -175,22 +199,16 @@ export function createNewProject(folio: string): Project {
     pendientes: [],
     preguntasFaltantes: [],
     planeacionFechas: {
-      fechaSolicitadaCliente: '',
-      fechaViableProduccion: '',
-      fechaFinalAcordada: '',
-      fechaTentativaGrabacion: '',
-      fechaPrimerCorte: '',
-      fechaRevisionSolicitante: '',
-      fechaAjustes: '',
-      fechaEntregaFinal: '',
-      etapas: [
-        { etapa: 'PREPRODUCCIÓN', fechaInicio: '', fechaTermino: '', diasEstimados: 5, observaciones: '' },
-        { etapa: 'GRABACIÓN', fechaInicio: '', fechaTermino: '', diasEstimados: 2, observaciones: '' },
-        { etapa: 'EDICIÓN', fechaInicio: '', fechaTermino: '', diasEstimados: 4, observaciones: '' },
-        { etapa: 'REVISIÓN', fechaInicio: '', fechaTermino: '', diasEstimados: 2, observaciones: '' },
-        { etapa: 'AJUSTES', fechaInicio: '', fechaTermino: '', diasEstimados: 2, observaciones: '' },
-        { etapa: 'ENTREGA', fechaInicio: '', fechaTermino: '', diasEstimados: 1, observaciones: '' },
-      ],
+      fechasGrabacion: [initialSchedule.fechaTentativaGrabacion],
+      fechaSolicitadaCliente: today,
+      fechaViableProduccion: initialSchedule.fechaViableProduccion,
+      fechaFinalAcordada: initialSchedule.fechaFinalAcordada,
+      fechaTentativaGrabacion: initialSchedule.fechaTentativaGrabacion,
+      fechaPrimerCorte: initialSchedule.fechaPrimerCorte,
+      fechaRevisionSolicitante: initialSchedule.fechaRevisionSolicitante,
+      fechaAjustes: initialSchedule.fechaAjustes,
+      fechaEntregaFinal: initialSchedule.fechaEntregaFinal,
+      etapas: initialSchedule.etapas,
     },
     semaforo: {
       estadoGeneral: 'NO LISTO PARA PRODUCCIÓN',
