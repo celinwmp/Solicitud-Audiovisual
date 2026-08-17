@@ -244,17 +244,25 @@ export const BriefDocumentModal: React.FC<BriefDocumentModalProps> = ({
                   <span className="text-[9.5px] text-blue-100 font-normal">Propósito de la pieza</span>
                 </h3>
                 <div className="grid grid-cols-2 gap-2 text-[10.5px]">
-                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col">
                     <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Objetivo del Video:</span>
                     <p className="text-slate-800 leading-relaxed text-[10.5px]">
                       {project.objetivoContexto?.objetivo || 'Por definir.'}
                     </p>
                   </div>
-                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-                    <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Mensaje Principal:</span>
-                    <p className="text-slate-800 leading-relaxed text-[10.5px]">
-                      {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
-                    </p>
+                  <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 flex flex-col justify-between space-y-1.5">
+                    <div>
+                      <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Mensaje Principal:</span>
+                      <p className="text-slate-800 leading-relaxed text-[10.5px]">
+                        {project.objetivoContexto?.mensajePrincipal || 'Por definir.'}
+                      </p>
+                    </div>
+                    <div className="pt-1.5 border-t border-slate-200">
+                      <span className="font-bold text-[#0052cc] block text-[9.5px] mb-0.5">Público Objetivo:</span>
+                      <p className="text-slate-800 leading-relaxed text-[10.5px]">
+                        {project.objetivoContexto?.publicoObjetivo || 'Por definir.'}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
